@@ -36,10 +36,14 @@ public class CourseSessionService {
         if (courseSectionId != null && !allowedSectionIds.contains(courseSectionId)) {
             throw Text.forbidden("Bạn không được phân công lớp học phần này");
         }
-        List<CourseSession> rows = courseSectionId == null
-            ? sessions.findAllByOrderBySessionDateAscStartTimeAsc().stream()
-                .filter(s -> allowedSectionIds.contains(s.getCourseSection().getId())).toList()
-            : sessions.findAllByCourseSectionIdOrderBySessionDateAscStartTimeAsc(courseSectionId);
+        List<CourseSession> rows;
+        if (courseSectionId != null) {
+            rows = sessions.findAllByCourseSectionIdOrderBySessionDateAscStartTimeAsc(courseSectionId);
+        } else if (allowedSectionIds.isEmpty()) {
+            rows = List.of();
+        } else {
+            rows = sessions.findAllByCourseSectionIdInOrderBySessionDateAscStartTimeAsc(allowedSectionIds);
+        }
         return rows.stream().map(CourseSessionResponse::from).toList();
     }
 
