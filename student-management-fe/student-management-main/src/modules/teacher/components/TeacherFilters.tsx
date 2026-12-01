@@ -50,7 +50,7 @@ export const TeacherFilters: React.FC<TeacherFiltersProps> = ({
             <option value="">Tất cả trạng thái</option>
             <option value="active">Đang công tác</option>
             <option value="leave">Nghỉ phép / Thai sản</option>
-            <option value="transferred">Đã chuyển trường</option>
+            <option value="transferred">Đã chuyển công tác</option>
           </select>
           <ChevronDown className="w-4 h-4 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-outline" />
         </div>
