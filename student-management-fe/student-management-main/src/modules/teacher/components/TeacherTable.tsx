@@ -50,7 +50,7 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
               <th className="py-3.5 px-3">Mã giảng viên</th>
               <th className="py-3.5 px-4 min-w-[220px]">Họ và tên &amp; Chức vụ</th>
               <th className="py-3.5 px-4">Khoa / đơn vị</th>
-              <th className="py-3.5 px-4">Học phần phụ trách</th>
+              <th className="py-3.5 px-4">Học vị</th>
               <th className="py-3.5 px-4">Email</th>
               <th className="py-3.5 px-4">Số điện thoại</th>
               <th className="py-3.5 px-4 text-center">Trạng thái</th>
@@ -103,10 +103,8 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
                     {teacher.department}
                   </td>
 
-                  <td className="py-3.5 px-4">
-                    <span className="px-2.5 py-0.5 rounded-full bg-surface-container text-xs text-on-surface font-medium">
-                      {teacher.subjectTaught}
-                    </span>
+                  <td className="py-3.5 px-4 text-xs text-on-surface-variant">
+                    {teacher.degree || 'Chưa cập nhật'}
                   </td>
 
                   <td className="py-3.5 px-4 font-mono text-xs text-on-surface-variant">
