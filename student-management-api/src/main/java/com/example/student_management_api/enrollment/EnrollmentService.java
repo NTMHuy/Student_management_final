@@ -47,6 +47,43 @@ public class EnrollmentService {
             .toList();
     }
 
+
+    public record StudentCandidate(Long studentId, String studentCode, String fullName,
+            String classCode, String className, String majorName) {}
+
+    public List<StudentCandidate> eligibleStudents(Actor actor, Long courseSectionId, String search) {
+        if (courseSectionId == null) throw Text.badRequest("Vui lòng chọn lớp học phần");
+        requireSectionAccess(actor, courseSectionId);
+        String query = search == null ? "" : search.trim().toLowerCase();
+        return jdbc.query("""
+            SELECT st.id, st.student_code, st.full_name,
+                   sc.class_code, sc.class_name, m.name AS major_name
+            FROM students st
+            JOIN student_classes sc ON sc.id = st.student_class_id
+            JOIN majors m ON m.id = sc.major_id
+            JOIN course_sections cs ON cs.id = ?
+            WHERE st.status = 'ACTIVE'
+              AND sc.status = 'ACTIVE'
+              AND NOT EXISTS (
+                SELECT 1 FROM enrollments e
+                WHERE e.student_id = st.id AND e.course_section_id = cs.id
+                  AND e.status IN ('REGISTERED','ACTIVE','WITHDRAWN')
+              )
+              AND (
+                NOT EXISTS (SELECT 1 FROM subject_majors sm0 WHERE sm0.subject_id = cs.subject_id)
+                OR EXISTS (SELECT 1 FROM subject_majors sm
+                           WHERE sm.subject_id = cs.subject_id AND sm.major_id = sc.major_id)
+              )
+              AND (? = '' OR lower(st.student_code) LIKE ?
+                   OR lower(st.full_name) LIKE ? OR lower(sc.class_code) LIKE ?)
+            ORDER BY st.student_code
+            LIMIT 100
+            """, (rs, n) -> new StudentCandidate(rs.getLong("id"), rs.getString("student_code"),
+                rs.getString("full_name"), rs.getString("class_code"),
+                rs.getString("class_name"), rs.getString("major_name")),
+            courseSectionId, query, "%" + query + "%", "%" + query + "%", "%" + query + "%");
+    }
+
     public EnrollmentResponse get(Actor actor, Long id) {
         Enrollment enrollment = find(id);
         requireSectionAccess(actor, enrollment.getCourseSection().getId());
