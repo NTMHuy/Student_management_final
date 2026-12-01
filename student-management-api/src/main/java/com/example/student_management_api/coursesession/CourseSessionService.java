@@ -5,7 +5,6 @@ import com.example.student_management_api.common.Text;
 import com.example.student_management_api.coursesection.CourseSection;
 import com.example.student_management_api.coursesection.CourseSectionRepository;
 import java.util.List;
-import java.util.Comparator;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,8 +43,21 @@ public class CourseSessionService {
         return rows.stream().map(CourseSessionResponse::from).toList();
     }
 
-    public CourseSessionResponse get(Long id) {
-        return CourseSessionResponse.from(find(id));
+    public CourseSessionResponse get(Actor actor, Long id) {
+        CourseSession session = find(id);
+        if (!actor.isAdmin()) {
+            if (actor.teacherId() == null) {
+                throw Text.forbidden("Tài khoản chưa gắn hồ sơ giảng viên");
+            }
+            Integer allowed = jdbc.queryForObject("""
+                SELECT count(*) FROM teaching_assignments
+                WHERE teacher_id = ? AND course_section_id = ?
+                """, Integer.class, actor.teacherId(), session.getCourseSection().getId());
+            if (allowed == null || allowed == 0) {
+                throw Text.forbidden("Bạn không được phân công lớp học phần này");
+            }
+        }
+        return CourseSessionResponse.from(session);
     }
 
     @Transactional
