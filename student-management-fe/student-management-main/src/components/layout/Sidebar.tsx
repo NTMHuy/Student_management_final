@@ -138,7 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       ...section,
       items: section.items.filter((item) => {
         if (isLoading || !isAuthenticated) return false;
-        if (role === 'admin') return true;
+        if (role === 'admin') return !['/my-classes', '/my-advisory-classes'].includes(item.href);
         // Teachers only need class/student work, grades, attendance and profile settings.
         return ['/dashboard', '/my-classes', '/my-advisory-classes', '/grades', '/attendance'].some(
           (href) => item.href === href || (href === '/attendance' && item.href === '/attendance/history'),
