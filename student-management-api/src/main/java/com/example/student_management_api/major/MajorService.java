@@ -42,6 +42,9 @@ public class MajorService {
             if (!existing.getId().equals(selfId)) throw Text.conflict("Mã ngành đã tồn tại");
         });
         Department d = departments.findById(r.departmentId()).orElseThrow(() -> Text.badRequest("Khoa không tồn tại"));
+        if (d.getStatus() != Department.Status.ACTIVE) {
+            throw Text.badRequest("Không thể tạo hoặc chuyển ngành vào khoa đã ngừng hoạt động");
+        }
         Major.Status status = Text.parseEnum(Major.Status.class, r.status(), "Trạng thái ngành không hợp lệ");
         m.setDepartment(d); m.setMajorCode(code); m.setName(r.name().trim());
         m.setDescription(Text.blankToNull(r.description()));
