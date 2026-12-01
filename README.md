@@ -1,0 +1,215 @@
+# Student Management System — University Edition
+
+> Project status: **Finalization / logic review**  
+> Active development branch: `feature/university-student-management`  
+> Default branch: `main` (do not merge this branch until the final verification checklist is complete)
+
+This README is the working progress tracker for completing the university student-management system. Update the checkboxes whenever a task is finished. A task is only considered complete after its code is implemented **and** the relevant verification has passed.
+
+## 1. Project overview
+
+The project is being transitioned from a K-12 school-management system into a university academic-management system.
+
+### Main technology
+
+- Backend: Java 21, Spring Boot, Spring Data JPA, Spring Security/JWT.
+- Database: PostgreSQL.
+- Database migrations: Flyway.
+- Frontend: Next.js, React, TypeScript.
+- Deployment: Dockerfiles and Railway configuration/documentation are present in the repository history; current live deployment status must be verified separately.
+
+### University academic modules
+
+- Departments and majors.
+- Student classes and student profiles.
+- Semesters and course sections.
+- Student course enrollment.
+- Teacher teaching assignments.
+- Course sessions and attendance.
+- Grade components, attempts and final results.
+
+## 2. Current progress
+
+### 2.1 Implemented on the active branch
+
+The following code changes have been committed to `feature/university-student-management`. They are marked as implemented, not as fully verified in a local build.
+
+- [x] Add university student profile editing UI (create, update, delete, search and list).
+- [x] Align student profile backend operations with university student classes.
+- [x] Keep legacy K-12 student records without a university student class out of the university student API.
+- [x] Restrict course-session detail access to administrators and teachers assigned to the relevant course section.
+- [x] Query teacher course sessions by assigned course-section IDs instead of loading every session and filtering in application memory.
+- [x] Restrict enrollment read operations to administrators.
+- [x] Serialize enrollment capacity checks by locking the target course-section row within the registration transaction.
+- [x] Reject attendance records for cancelled course sessions.
+- [x] Return a clear conflict when a student tries to register again after withdrawing from the same course section.
+
+### 2.2 Remaining work — prioritized
+
+#### P0 — Build and regression verification
+
+- [ ] Pull the latest branch and confirm the local working tree is clean before testing.
+- [ ] Run backend tests and package build; fix compilation, migration, and test failures.
+- [ ] Run frontend lint/typecheck/build; fix TypeScript and runtime integration issues.
+- [ ] Verify that the latest student, course-session, enrollment and attendance changes compile together.
+- [ ] Add automated tests for the new authorization and enrollment-capacity rules.
+- [ ] Verify Flyway migrations V1–V6 against a clean PostgreSQL database and an existing database backup.
+- [ ] Do not run destructive migration/reset commands against the deployed database.
+
+#### P1 — Student profiles and academic data
+
+- [ ] Verify the student API request/response contract end-to-end: `studentClassId`, `studentCode`, gender, date of birth, email, phone, notes and status.
+- [ ] Verify create, edit, search, filter and delete student flows.
+- [ ] Verify that deleting a student with enrollments, grades or attendance is handled safely and returns a useful error; prefer archival/status change where historical records must be retained.
+- [ ] Review database queries for student listing and add pagination/filtering at repository level if the dataset can grow.
+- [ ] Check all university forms for consistent validation, loading states, empty states and API error messages.
+- [ ] Confirm class, major, department and semester relationships and prevent invalid/inactive academic records from being selected.
+
+#### P1 — Enrollment
+
+- [ ] Test two or more concurrent registration requests when only one seat remains; capacity must never be exceeded.
+- [ ] Verify the database has a unique constraint for the student/course-section pair, so duplicate registrations are prevented even outside the service path.
+- [ ] Verify capacity counting includes exactly the statuses that occupy a seat.
+- [ ] Verify withdrawn enrollment behavior and the intended policy for re-enrollment.
+- [ ] Verify section status, student status, student-class eligibility and semester consistency before registration.
+- [ ] Replace unbounded `findAll()` filtering in enrollment listing with database-side filters and pagination.
+- [ ] Review whether enrollment operations should be available to students in a future self-service workflow; current API reads/writes are administrator-only.
+
+#### P1 — Attendance and course sessions
+
+- [ ] Review all attendance endpoints for teacher assignment authorization, not only the frontend route.
+- [ ] Verify teachers can only view/update attendance for sessions belonging to their assigned course sections.
+- [ ] Verify cancelled sessions cannot receive attendance and completed sessions follow the intended edit policy.
+- [ ] Verify an enrollment must belong to the same course section as the course session.
+- [ ] Verify batch attendance rejects duplicate enrollment IDs and invalid attendance statuses.
+- [ ] Verify attendance history and warning calculations use university enrollment/session records, not legacy class attendance.
+- [ ] Verify course-session time validation, date conflicts, room conflicts and course-section status rules.
+- [ ] Add repository-level queries and pagination for attendance history and warning reports.
+
+#### P1 — Grades
+
+- [ ] Verify teacher authorization is scoped to the assigned course section for list and batch update endpoints.
+- [ ] Verify score validation (0–10), decimal rounding, component names and attempt numbers.
+- [ ] Verify weighted final-score calculation, missing-component behavior and recalculation after edits.
+- [ ] Verify grade-component weights are validated and remain consistent for a course section.
+- [ ] Verify attempts cannot overwrite or expose another student's grade.
+- [ ] Verify the frontend clears stale displayed totals until the latest edited scores have been recalculated.
+- [ ] Add automated tests for grade calculation and authorization edge cases.
+
+#### P2 — Frontend/backend integration and product quality
+
+- [ ] Review every university page for legacy K-12 labels, fields, routes, filters and API calls.
+- [ ] Verify navigation and role-based access for administrator and teacher.
+- [ ] Verify responsive layouts, loading/empty/error states and destructive-action confirmations.
+- [ ] Check that every form sends the exact DTO expected by its backend endpoint.
+- [ ] Check API error handling for 400, 401, 403, 404, 409 and 500 responses.
+- [ ] Remove dead legacy code only after confirming it is no longer referenced by active routes.
+
+#### P2 — Delivery readiness
+
+- [ ] Update architecture and API documentation to describe the university model.
+- [ ] Update `docs/university-transition-plan.md` so it reflects the actual implementation status.
+- [ ] Verify Docker builds for backend and frontend.
+- [ ] Verify Railway environment variables, health checks, database connectivity and deployment configuration.
+- [ ] Prepare a safe data migration/backup plan for any existing K-12 data.
+- [ ] Run a complete acceptance test using administrator and teacher accounts.
+- [ ] Review the complete diff against `main`; merge only after all P0 items and critical P1 items are complete.
+
+## 3. Acceptance test checklist
+
+Use test data in a local or staging database, not production.
+
+### Academic setup
+
+- [ ] Administrator creates a department and a major.
+- [ ] Administrator creates a student class under that major.
+- [ ] Administrator creates a semester and opens a course section.
+- [ ] Administrator creates a university student and assigns the student to the student class.
+- [ ] Administrator assigns a teacher to the course section.
+- [ ] Administrator schedules course sessions for that section.
+
+### Enrollment
+
+- [ ] Administrator registers an active university student in an open course section.
+- [ ] Duplicate registration is rejected.
+- [ ] Registration is rejected when the course section is full.
+- [ ] Concurrent registration cannot exceed the course-section capacity.
+- [ ] A withdrawn registration follows the documented re-enrollment policy.
+
+### Teaching and attendance
+
+- [ ] Assigned teacher can view the course section and its sessions.
+- [ ] Teacher cannot view another teacher's course-session detail or attendance.
+- [ ] Teacher records attendance for students enrolled in that course section.
+- [ ] Attendance cannot be recorded for a cancelled session.
+- [ ] Attendance history and warning information match the saved records.
+
+### Grades
+
+- [ ] Assigned teacher enters process, midterm and final scores.
+- [ ] Invalid scores and invalid attempts are rejected.
+- [ ] Final result is recalculated correctly when a component changes.
+- [ ] Teacher cannot access grades for an unassigned course section.
+
+## 4. Local verification commands
+
+Run commands from the corresponding project directory. Use the repository's Maven wrapper and package scripts where available.
+
+### Backend
+
+```bash
+cd student-management-api
+./mvnw test
+./mvnw package
+```
+
+On Windows Command Prompt:
+
+```bat
+cd student-management-api
+mvnw.cmd test
+mvnw.cmd package
+```
+
+### Frontend
+
+```bash
+cd student-management-fe/student-management-main
+npm ci
+npm run lint
+npm run build
+```
+
+If the package defines a dedicated type-check script, run it as well:
+
+```bash
+npm run typecheck
+```
+
+Do not assume a command passed merely because it is listed here; record the actual result below.
+
+## 5. Progress log
+
+| Date | Change | Status |
+|---|---|---|
+| 2026-12-01 | Added teacher authorization to course-session detail endpoint | Implemented; local verification pending |
+| 2026-12-01 | Queried teacher sessions only for assigned course sections | Implemented; local verification pending |
+| 2026-12-01 | Added university student profile create/edit UI and isolated legacy K-12 profiles from university student API | Implemented; local verification pending |
+| 2026-12-01 | Restricted enrollment reads to administrators | Implemented; local verification pending |
+| 2026-12-01 | Added course-section row locking around enrollment capacity checks | Implemented; local concurrency test pending |
+| 2026-12-01 | Rejected attendance for cancelled sessions | Implemented; local verification pending |
+| 2026-12-01 | Clarified duplicate registration behavior after withdrawal | Implemented; policy test pending |
+
+## 6. Working rules
+
+1. Continue development on `feature/university-student-management`.
+2. Do not merge into `main` until the final review and acceptance checklist are complete.
+3. Before editing a file, inspect its current version on the active branch and preserve unrelated work.
+4. Prefer small commits with one clear purpose.
+5. A task moves to `[x]` only after its code change is committed and its required verification has passed. If code is committed but not tested, keep it under “implemented; verification pending”.
+6. Update this README in the same work session whenever a task is completed, blocked or newly discovered.
+7. Never run destructive database operations against production without a verified backup and explicit approval.
+
+---
+
+**Current next step:** verify the latest branch locally (backend build/tests and frontend typecheck/build), then fix any integration failures before expanding the next module review.
