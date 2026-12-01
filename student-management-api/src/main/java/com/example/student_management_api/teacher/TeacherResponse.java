@@ -2,7 +2,7 @@ package com.example.student_management_api.teacher;
 
 import com.example.student_management_api.common.Text;
 
-/** Khớp kiểu Teacher của giao diện, thêm gender và dateOfBirth để dùng cho form sửa. */
+/** Hồ sơ giảng viên trả về cho giao diện, bao gồm thông tin cá nhân phục vụ chỉnh sửa. */
 public record TeacherResponse(
         String id,
         String teacherCode,
