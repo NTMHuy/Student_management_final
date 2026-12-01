@@ -46,6 +46,9 @@ public class StudentClassService {
             if(!existing.getId().equals(selfId)) throw Text.conflict("Mã lớp sinh viên đã tồn tại");
         });
         Major major=majors.findById(r.majorId()).orElseThrow(() -> Text.badRequest("Ngành không tồn tại"));
+        if (major.getStatus() != Major.Status.ACTIVE) {
+            throw Text.badRequest("Không thể gán lớp vào ngành đã ngừng hoạt động");
+        }
         StudentClass.Status status=Text.parseEnum(StudentClass.Status.class,r.status(),"Trạng thái lớp không hợp lệ");
         c.setMajor(major); c.setClassCode(code); c.setClassName(r.className().trim()); c.setIntakeYear(r.intakeYear());
         if(status!=null) c.setStatus(status);
