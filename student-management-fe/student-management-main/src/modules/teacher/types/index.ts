@@ -4,9 +4,9 @@ export interface Teacher {
   id: string;
   teacherCode: string;
   fullName: string;
-  titleRole: string; // e.g. "Tổ trưởng môn Toán", "GVCN Lớp 12A1"
-  department: string; // e.g. "Toán - Tin học", "Ngữ Văn"
-  subjectTaught: string; // e.g. "Toán khối 10 & 12"
+  titleRole: string; // e.g. "Giảng viên chính", "Trưởng bộ môn"
+  department: string; // e.g. "Khoa Công nghệ thông tin"
+  subjectTaught: string; // Managed through teaching assignments
   email: string;
   phone: string;
   status: TeacherStatus;
