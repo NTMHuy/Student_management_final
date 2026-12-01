@@ -3,7 +3,6 @@ package com.example.student_management_api.enrollment;
 import com.example.student_management_api.auth.Actor;
 import com.example.student_management_api.common.Text;
 import com.example.student_management_api.coursesection.CourseSection;
-import com.example.student_management_api.coursesection.CourseSectionRepository;
 import com.example.student_management_api.student.Student;
 import com.example.student_management_api.student.StudentRepository;
 import java.time.Instant;
@@ -19,16 +18,17 @@ public class EnrollmentService {
 
     private final EnrollmentRepository enrollments;
     private final StudentRepository students;
-    private final CourseSectionRepository sections;
+    private final com.example.student_management_api.coursesection.CourseSectionRepository sections;
 
     public EnrollmentService(EnrollmentRepository enrollments, StudentRepository students,
-                             CourseSectionRepository sections) {
+                             com.example.student_management_api.coursesection.CourseSectionRepository sections) {
         this.enrollments = enrollments;
         this.students = students;
         this.sections = sections;
     }
 
-    public List<EnrollmentResponse> list(Long courseSectionId, Long studentId, String status) {
+    public List<EnrollmentResponse> list(Actor actor, Long courseSectionId, Long studentId, String status) {
+        actor.requireAdmin();
         Enrollment.Status parsed = Text.parseEnum(
             Enrollment.Status.class, status, "Trạng thái đăng ký học phần không hợp lệ");
         return enrollments.findAll().stream()
@@ -39,7 +39,8 @@ public class EnrollmentService {
             .toList();
     }
 
-    public EnrollmentResponse get(Long id) {
+    public EnrollmentResponse get(Actor actor, Long id) {
+        actor.requireAdmin();
         return EnrollmentResponse.from(find(id));
     }
 
@@ -48,11 +49,15 @@ public class EnrollmentService {
         actor.requireAdmin();
         Student student = students.findById(request.studentId())
             .orElseThrow(() -> Text.badRequest("Sinh viên không tồn tại"));
+        if (student.getStudentClass() == null) {
+            throw Text.conflict("Hồ sơ sinh viên chưa thuộc mô hình đào tạo đại học");
+        }
         if (student.getStatus() != Student.Status.ACTIVE) {
             throw Text.conflict("Chỉ được đăng ký học phần cho sinh viên đang học");
         }
 
-        CourseSection section = sections.findById(request.courseSectionId())
+        // Khóa dòng lớp học phần để các yêu cầu đăng ký đồng thời không vượt quá sĩ số.
+        CourseSection section = enrollments.findCourseSectionForCapacityUpdate(request.courseSectionId())
             .orElseThrow(() -> Text.badRequest("Lớp học phần không tồn tại"));
         if (section.getStatus() != CourseSection.Status.OPEN) {
             throw Text.conflict("Lớp học phần chưa mở đăng ký hoặc đã đóng");
@@ -88,8 +93,8 @@ public class EnrollmentService {
         }
         if (next == Enrollment.Status.WITHDRAWN) {
             enrollment.setWithdrawnAt(Instant.now());
-        } else if (enrollment.getStatus() == Enrollment.Status.WITHDRAWN) {
-            throw Text.conflict("Đăng ký đã được rút");
+        } else {
+            enrollment.setWithdrawnAt(null);
         }
         enrollment.setStatus(next);
         return EnrollmentResponse.from(enrollment);
