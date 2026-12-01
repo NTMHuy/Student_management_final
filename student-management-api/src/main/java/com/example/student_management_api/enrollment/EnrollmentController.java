@@ -19,6 +19,15 @@ public class EnrollmentController {
         this.actors = actors;
     }
 
+    @GetMapping("/eligible")
+    public List<EnrollmentService.StudentCandidate> eligible(
+        @AuthenticationPrincipal Jwt jwt,
+        @RequestParam Long courseSectionId,
+        @RequestParam(required = false) String search
+    ) {
+        return service.eligibleStudents(actors.from(jwt), courseSectionId, search);
+    }
+
     @GetMapping
     public List<EnrollmentResponse> list(
         @AuthenticationPrincipal Jwt jwt,
