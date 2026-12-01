@@ -5,25 +5,17 @@ export const TEACHER_STATUS_MAP: Record<
   { label: string; badgeVariant: "success" | "warning" | "error" | "neutral" }
 > = {
   active: {
-    label: "Đang giảng dạy",
+    label: "Đang công tác",
     badgeVariant: "success",
   },
   leave: {
-    label: "Nghỉ phép",
+    label: "Tạm nghỉ công tác",
     badgeVariant: "warning",
   },
   transferred: {
-    label: "Chuyển trường",
+    label: "Đã chuyển công tác",
     badgeVariant: "neutral",
   },
 };
 
-export const DEPARTMENTS = [
-  "Toán - Tin học",
-  "Ngữ văn",
-  "Khoa học Tự nhiên",
-  "Khoa học Xã hội",
-  "Ngoại ngữ",
-  "Thể chất - Quốc phòng",
-  "Nghệ thuật",
-];
+// Danh sách khoa được tải động từ API /api/departments.
