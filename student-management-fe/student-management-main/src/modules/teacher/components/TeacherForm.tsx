@@ -21,10 +21,10 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
     dateOfBirth: '1985-06-20',
     phone: '',
     email: '',
-    department: 'Toán - Tin học',
-    degree: 'Cử nhân Sư phạm',
-    titleRole: 'Giáo viên bộ môn',
-    subjectTaught: 'Toán học',
+    department: '',
+    degree: 'Thạc sĩ',
+    titleRole: 'Giảng viên',
+    subjectTaught: '',
     notes: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,9 +38,9 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
         phone: initialData.phone,
         email: initialData.email,
         department: initialData.department,
-        degree: initialData.degree || 'Cử nhân Sư phạm',
+        degree: initialData.degree || 'Thạc sĩ',
         titleRole: initialData.titleRole,
-        subjectTaught: initialData.subjectTaught,
+        subjectTaught: '',
         notes: initialData.notes || '',
       });
     } else {
@@ -50,10 +50,10 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
         dateOfBirth: '1988-03-15',
         phone: '',
         email: '',
-        department: 'Toán - Tin học',
-        degree: 'Cử nhân Sư phạm',
-        titleRole: 'Giáo viên bộ môn',
-        subjectTaught: 'Toán học',
+        department: '',
+        degree: 'Thạc sĩ',
+        titleRole: 'Giảng viên',
+        subjectTaught: '',
         notes: '',
       });
     }
@@ -91,12 +91,12 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
               </div>
               <div>
                 <h2 className="text-base font-semibold text-on-surface">
-                  {initialData ? 'Chỉnh Sửa Hồ Sơ Giáo Viên' : 'Hồ sơ Giáo viên - Thêm mới'}
+                  {initialData ? 'Chỉnh sửa hồ sơ giảng viên' : 'Hồ sơ giảng viên - Thêm mới'}
                 </h2>
                 <p className="text-[11px] text-on-surface-variant">
                   {initialData
                     ? `Mã: ${initialData.teacherCode} • Cập nhật thông tin công tác`
-                    : 'Nhập thông tin nhân sự sư phạm vào hệ thống EduManage'}
+                    : 'Nhập thông tin giảng viên vào hệ thống quản lý sinh viên'}
                 </p>
               </div>
             </div>
@@ -119,7 +119,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">
-                  Mã giáo viên <span className="text-error">*</span>
+                  Mã giảng viên <span className="text-error">*</span>
                 </label>
                 <input
                   type="text"
@@ -130,7 +130,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-on-surface mb-1">
-                  Họ và tên giáo viên <span className="text-error">*</span>
+                  Họ và tên giảng viên <span className="text-error">*</span>
                 </label>
                 <input
                   type="text"
@@ -205,48 +205,38 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">
-                  Email công vụ <span className="text-error">*</span>
+                  Email công tác <span className="text-error">*</span>
                 </label>
                 <input
                   type="email"
                   required
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="tengv@edumanage.edu.vn"
+                  placeholder="ten@university.edu.vn"
                   className="w-full h-11 px-3.5 bg-surface-container-low text-on-surface placeholder:text-outline text-xs sm:text-sm rounded-xl outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary/20 transition-all border border-transparent focus:border-secondary"
                 />
               </div>
             </div>
 
-            {/* Tổ chuyên môn & Trình độ học vấn */}
+            {/* Khoa / đơn vị công tác & Trình độ học vấn */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">
-                  Tổ chuyên môn <span className="text-error">*</span>
+                  Khoa / đơn vị công tác <span className="text-error">*</span>
                 </label>
-                <div className="relative">
-                  <select
-                    required
-                    value={formData.department}
-                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                    className="w-full h-11 pl-3 pr-8 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl appearance-none outline-none focus:ring-2 focus:ring-secondary/20 cursor-pointer"
-                  >
-                    <option value="Toán - Tin học">Tổ Toán - Tin học</option>
-                    <option value="Ngữ Văn">Tổ Ngữ Văn</option>
-                    <option value="Ngoại ngữ (Anh)">Tổ Tiếng Anh</option>
-                    <option value="KHTN (Vật lý)">Tổ KHTN (Vật lý)</option>
-                    <option value="KHTN (Hóa học)">Tổ KHTN (Hóa học)</option>
-                    <option value="KHTN (Sinh học)">Tổ KHTN (Sinh học)</option>
-                    <option value="KHXH (Sử - Địa)">Tổ KHXH</option>
-                    <option value="GDTC - Nghệ thuật">Tổ GDTC - Nghệ thuật</option>
-                  </select>
-                  <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline w-[18px] h-[18px] pointer-events-none" />
-                </div>
+                <input
+                  type="text"
+                  required
+                  value={formData.department}
+                  onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                  placeholder="Ví dụ: Khoa Công nghệ thông tin"
+                  className="w-full h-11 px-3 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl outline-none focus:ring-2 focus:ring-secondary/20"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">
-                  Trình độ chuyên môn
+                  Học vị
                 </label>
                 <div className="relative">
                   <select
@@ -254,7 +244,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                     onChange={(e) => setFormData({ ...formData, degree: e.target.value })}
                     className="w-full h-11 pl-3 pr-8 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl appearance-none outline-none focus:ring-2 focus:ring-secondary/20 cursor-pointer"
                   >
-                    <option value="Cử nhân Sư phạm">Cử nhân Sư phạm</option>
+                    <option value="Cử nhân">Cử nhân</option>
                     <option value="Thạc sĩ">Thạc sĩ</option>
                     <option value="Tiến sĩ">Tiến sĩ</option>
                   </select>
@@ -263,33 +253,22 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
               </div>
             </div>
 
-            {/* Chức vụ & Môn giảng dạy */}
+            {/* Chức vụ & Môn học được phân công */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-on-surface mb-1">
-                  Chức vụ / Phụ trách
+                  Chức danh học thuật / chức vụ
                 </label>
                 <input
                   type="text"
                   value={formData.titleRole}
                   onChange={(e) => setFormData({ ...formData, titleRole: e.target.value })}
-                  placeholder="VD: Tổ trưởng chuyên môn / GVCN"
+                  placeholder="VD: Giảng viên, Giảng viên chính, Trưởng bộ môn"
                   className="w-full h-11 px-3.5 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary/20 transition-all border border-transparent focus:border-secondary"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-on-surface mb-1">
-                  Môn giảng dạy
-                </label>
-                <input
-                  type="text"
-                  value={formData.subjectTaught}
-                  onChange={(e) => setFormData({ ...formData, subjectTaught: e.target.value })}
-                  placeholder="VD: Toán khối 10 &amp; 12"
-                  className="w-full h-11 px-3.5 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary/20 transition-all border border-transparent focus:border-secondary"
-                />
-              </div>
+
             </div>
 
             {/* Ghi chú thêm */}
@@ -301,7 +280,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                 rows={3}
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="Kinh nghiệm giảng dạy, chứng chỉ bồi dưỡng, phân công chi tiết..."
+                placeholder="Quá trình công tác, chứng chỉ chuyên môn, thông tin bổ sung..."
                 className="w-full p-3 bg-surface-container-low text-on-surface placeholder:text-outline text-xs sm:text-sm rounded-xl outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary/20 transition-all resize-none border border-transparent focus:border-secondary"
               />
             </div>
@@ -323,7 +302,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
               className="px-5 py-2.5 rounded-xl bg-primary-container text-on-primary hover:bg-primary text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              <span>{isSubmitting ? 'Đang lưu...' : 'Lưu hồ sơ giáo viên'}</span>
+              <span>{isSubmitting ? 'Đang lưu...' : 'Lưu hồ sơ giảng viên'}</span>
             </button>
           </div>
         </div>
