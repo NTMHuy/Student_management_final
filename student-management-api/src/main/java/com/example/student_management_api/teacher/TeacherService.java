@@ -71,7 +71,7 @@ public class TeacherService {
     }
 
     private Teacher find(Long id) {
-        return teachers.findById(id).orElseThrow(() -> Text.notFound("Không tìm thấy giáo viên"));
+        return teachers.findById(id).orElseThrow(() -> Text.notFound("Không tìm thấy giảng viên"));
     }
 
     private void apply(Teacher teacher, TeacherRequest r, Long selfId) {
@@ -85,7 +85,7 @@ public class TeacherService {
             email = email.toLowerCase();
             Optional<Teacher> existing = teachers.findByEmailIgnoreCase(email);
             if (existing.isPresent() && !existing.get().getId().equals(selfId)) {
-                throw Text.conflict("Email đã được dùng bởi giáo viên khác");
+                throw Text.conflict("Email đã được dùng bởi giảng viên khác");
             }
         }
 
