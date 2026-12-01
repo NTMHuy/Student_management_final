@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Teacher, TeacherFormData } from '../types';
-import { X, Save, UserPlus, ChevronDown } from 'lucide-react';
+import { X, Save, UserPlus } from 'lucide-react';
 
 interface TeacherFormProps {
   isOpen: boolean;
