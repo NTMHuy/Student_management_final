@@ -3,6 +3,7 @@ package com.example.student_management_api.enrollment;
 import com.example.student_management_api.auth.Actor;
 import com.example.student_management_api.common.Text;
 import com.example.student_management_api.coursesection.CourseSection;
+import com.example.student_management_api.coursesection.CourseSectionRepository;
 import com.example.student_management_api.student.Student;
 import com.example.student_management_api.student.StudentRepository;
 import java.time.Instant;
@@ -18,10 +19,10 @@ public class EnrollmentService {
 
     private final EnrollmentRepository enrollments;
     private final StudentRepository students;
-    private final com.example.student_management_api.coursesection.CourseSectionRepository sections;
+    private final CourseSectionRepository sections;
 
     public EnrollmentService(EnrollmentRepository enrollments, StudentRepository students,
-                             com.example.student_management_api.coursesection.CourseSectionRepository sections) {
+                             CourseSectionRepository sections) {
         this.enrollments = enrollments;
         this.students = students;
         this.sections = sections;
@@ -57,7 +58,7 @@ public class EnrollmentService {
         }
 
         // Khóa dòng lớp học phần để các yêu cầu đăng ký đồng thời không vượt quá sĩ số.
-        CourseSection section = enrollments.findCourseSectionForCapacityUpdate(request.courseSectionId())
+        CourseSection section = sections.findByIdForUpdate(request.courseSectionId())
             .orElseThrow(() -> Text.badRequest("Lớp học phần không tồn tại"));
         if (section.getStatus() != CourseSection.Status.OPEN) {
             throw Text.conflict("Lớp học phần chưa mở đăng ký hoặc đã đóng");
