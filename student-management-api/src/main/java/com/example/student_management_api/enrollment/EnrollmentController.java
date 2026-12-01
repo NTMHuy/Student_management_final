@@ -21,16 +21,17 @@ public class EnrollmentController {
 
     @GetMapping
     public List<EnrollmentResponse> list(
+        @AuthenticationPrincipal Jwt jwt,
         @RequestParam(required = false) Long courseSectionId,
         @RequestParam(required = false) Long studentId,
         @RequestParam(required = false) String status
     ) {
-        return service.list(courseSectionId, studentId, status);
+        return service.list(actors.from(jwt), courseSectionId, studentId, status);
     }
 
     @GetMapping("/{id}")
-    public EnrollmentResponse get(@PathVariable Long id) {
-        return service.get(id);
+    public EnrollmentResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.get(actors.from(jwt), id);
     }
 
     @PostMapping
