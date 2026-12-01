@@ -11,6 +11,8 @@ import {
   Users,
   UserCog,
   School,
+  Building2,
+  Network,
   BookOpen,
   ClipboardList,
   ClipboardCheck,
@@ -61,6 +63,16 @@ export const navigationConfig: NavSection[] = [
         label: 'Giảng viên',
         href: '/teachers',
         icon: Users,
+      },
+      {
+        label: 'Khoa',
+        href: '/departments',
+        icon: Building2,
+      },
+      {
+        label: 'Ngành đào tạo',
+        href: '/majors',
+        icon: Network,
       },
       {
         label: 'Lớp sinh viên',
