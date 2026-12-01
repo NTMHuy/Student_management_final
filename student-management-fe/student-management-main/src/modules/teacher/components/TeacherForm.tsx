@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Teacher, TeacherFormData } from '../types';
 import { X, Save, UserPlus, ChevronDown } from 'lucide-react';
+import { apiRequest } from '@/lib/api/client';
+
+interface DepartmentOption { id: string; departmentCode: string; name: string; status: string; }
 
 interface TeacherFormProps {
   isOpen: boolean;
@@ -28,6 +31,29 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
     notes: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+  const [departmentsLoading, setDepartmentsLoading] = useState(false);
+  const [departmentsError, setDepartmentsError] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setDepartmentsLoading(true);
+    setDepartmentsError('');
+    apiRequest<DepartmentOption[]>('/api/departments')
+      .then((items) => {
+        if (!cancelled) setDepartments(items.filter((item) => item.status === 'active'));
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setDepartmentsError(error instanceof Error ? error.message : 'Không thể tải danh sách khoa.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setDepartmentsLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [isOpen]);
 
   useEffect(() => {
     if (initialData) {
@@ -224,14 +250,34 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                 <label className="block text-xs font-semibold text-on-surface mb-1">
                   Khoa / đơn vị công tác <span className="text-error">*</span>
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.department}
-                  onChange={(e) => setFormData({ ...formData, department: e.target.value })}
-                  placeholder="Ví dụ: Khoa Công nghệ thông tin"
-                  className="w-full h-11 px-3 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl outline-none focus:ring-2 focus:ring-secondary/20"
-                />
+                <div className="relative">
+                  <select
+                    required
+                    value={formData.department}
+                    disabled={departmentsLoading || departments.length === 0}
+                    onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                    className="w-full h-11 px-3 pr-9 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl outline-none focus:ring-2 focus:ring-secondary/20 appearance-none disabled:opacity-60"
+                  >
+                    <option value="">
+                      {departmentsLoading ? 'Đang tải danh sách khoa...' : 'Chọn khoa công tác'}
+                    </option>
+                    {formData.department && !departments.some((department) => department.name === formData.department) && (
+                      <option value={formData.department}>{formData.department} (dữ liệu cũ)</option>
+                    )}
+                    {departments.map((department) => (
+                      <option key={department.id} value={department.name}>
+                        {department.departmentCode} - {department.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline w-[18px] h-[18px] pointer-events-none" />
+                </div>
+                {departmentsError && (
+                  <p className="mt-1 text-[11px] text-error">{departmentsError}</p>
+                )}
+                {!departmentsLoading && !departmentsError && departments.length === 0 && (
+                  <p className="mt-1 text-[11px] text-error">Chưa có khoa đang hoạt động. Vui lòng tạo khoa trước.</p>
+                )}
               </div>
 
               <div>
