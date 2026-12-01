@@ -8,6 +8,7 @@ import com.example.student_management_api.student.Student;
 import com.example.student_management_api.student.StudentRepository;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,19 +21,25 @@ public class EnrollmentService {
     private final EnrollmentRepository enrollments;
     private final StudentRepository students;
     private final CourseSectionRepository sections;
+    private final JdbcTemplate jdbc;
 
     public EnrollmentService(EnrollmentRepository enrollments, StudentRepository students,
-                             CourseSectionRepository sections) {
+                             CourseSectionRepository sections, JdbcTemplate jdbc) {
         this.enrollments = enrollments;
         this.students = students;
         this.sections = sections;
+        this.jdbc = jdbc;
     }
 
     public List<EnrollmentResponse> list(Actor actor, Long courseSectionId, Long studentId, String status) {
-        actor.requireAdmin();
         Enrollment.Status parsed = Text.parseEnum(
             Enrollment.Status.class, status, "Trạng thái đăng ký học phần không hợp lệ");
+        List<Long> allowed = assignedSectionIds(actor);
+        if (!actor.isAdmin() && courseSectionId != null && !allowed.contains(courseSectionId)) {
+            throw Text.forbidden("Bạn không được phân công lớp học phần này");
+        }
         return enrollments.findAll().stream()
+            .filter(e -> actor.isAdmin() || allowed.contains(e.getCourseSection().getId()))
             .filter(e -> courseSectionId == null || e.getCourseSection().getId().equals(courseSectionId))
             .filter(e -> studentId == null || e.getStudent().getId().equals(studentId))
             .filter(e -> parsed == null || e.getStatus() == parsed)
@@ -41,35 +48,56 @@ public class EnrollmentService {
     }
 
     public EnrollmentResponse get(Actor actor, Long id) {
-        actor.requireAdmin();
-        return EnrollmentResponse.from(find(id));
+        Enrollment enrollment = find(id);
+        requireSectionAccess(actor, enrollment.getCourseSection().getId());
+        return EnrollmentResponse.from(enrollment);
     }
 
     @Transactional
     public EnrollmentResponse create(Actor actor, EnrollmentRequest request) {
-        actor.requireAdmin();
-        Student student = students.findById(request.studentId())
+        if (request == null || request.studentId() == null || request.courseSectionId() == null) {
+            throw Text.badRequest("Vui lòng chọn sinh viên và lớp học phần");
+        }
+        Student student = students.findWithStudentClassById(request.studentId())
             .orElseThrow(() -> Text.badRequest("Sinh viên không tồn tại"));
         if (student.getStudentClass() == null) {
-            throw Text.conflict("Hồ sơ sinh viên chưa thuộc mô hình đào tạo đại học");
+            throw Text.conflict("Chỉ được đăng ký sinh viên thuộc hệ đào tạo đại học");
         }
         if (student.getStatus() != Student.Status.ACTIVE) {
-            throw Text.conflict("Chỉ được đăng ký học phần cho sinh viên đang học");
+            throw Text.conflict("Chỉ được đăng ký sinh viên đang học");
         }
 
-        // Khóa dòng lớp học phần để các yêu cầu đăng ký đồng thời không vượt quá sĩ số.
+        // Lock the section row to serialize concurrent registrations and protect capacity.
         CourseSection section = sections.findByIdForUpdate(request.courseSectionId())
             .orElseThrow(() -> Text.badRequest("Lớp học phần không tồn tại"));
+        requireSectionAccess(actor, section.getId());
         if (section.getStatus() != CourseSection.Status.OPEN) {
             throw Text.conflict("Lớp học phần chưa mở đăng ký hoặc đã đóng");
         }
+
+        // A course may be shared by several majors, but a student can only enroll
+        // when their major is included in the subject's curriculum mapping.
+        Integer hasCurriculum = jdbc.queryForObject(
+            "SELECT count(*) FROM subject_majors WHERE subject_id = ?",
+            Integer.class, section.getSubject().getId());
+        if (hasCurriculum != null && hasCurriculum > 0) {
+            Integer eligible = jdbc.queryForObject("""
+                SELECT count(*) FROM subject_majors
+                WHERE subject_id = ? AND major_id = ?
+                """, Integer.class, section.getSubject().getId(),
+                student.getStudentClass().getMajor().getId());
+            if (eligible == null || eligible == 0) {
+                throw Text.conflict("Ngành đào tạo của sinh viên không áp dụng môn học phần này");
+            }
+        }
+
         Enrollment previous = enrollments.findByStudentIdAndCourseSectionId(student.getId(), section.getId())
             .orElse(null);
         if (previous != null) {
             if (previous.getStatus() == Enrollment.Status.WITHDRAWN) {
                 throw Text.conflict("Sinh viên đã rút khỏi lớp học phần này và không thể đăng ký lại");
             }
-            throw Text.conflict("Sinh viên đã được đăng ký vào lớp học phần này");
+            throw Text.conflict("Sinh viên đã có trong danh sách lớp học phần");
         }
 
         long occupied = enrollments.countByCourseSectionIdAndStatusIn(section.getId(), CAPACITY_STATUSES);
@@ -90,18 +118,13 @@ public class EnrollmentService {
         Enrollment enrollment = find(id);
         Enrollment.Status next = Text.parseEnum(
             Enrollment.Status.class, status, "Trạng thái đăng ký học phần không hợp lệ");
-        if (next == null) {
-            throw Text.badRequest("Vui lòng cung cấp trạng thái mới");
-        }
+        if (next == null) throw Text.badRequest("Vui lòng cung cấp trạng thái mới");
         if (enrollment.getStatus() == Enrollment.Status.WITHDRAWN
                 && next != Enrollment.Status.WITHDRAWN) {
             throw Text.conflict("Không thể khôi phục đăng ký đã rút; hãy tạo đăng ký mới theo quy trình");
         }
-        if (next == Enrollment.Status.WITHDRAWN) {
-            enrollment.setWithdrawnAt(Instant.now());
-        } else {
-            enrollment.setWithdrawnAt(null);
-        }
+        if (next == Enrollment.Status.WITHDRAWN) enrollment.setWithdrawnAt(Instant.now());
+        else enrollment.setWithdrawnAt(null);
         enrollment.setStatus(next);
         return EnrollmentResponse.from(enrollment);
     }
@@ -111,6 +134,26 @@ public class EnrollmentService {
         actor.requireAdmin();
         enrollments.delete(find(id));
         enrollments.flush();
+    }
+
+    public void requireSectionAccess(Actor actor, Long sectionId) {
+        if (actor.isAdmin()) return;
+        if (actor.teacherId() == null) throw Text.forbidden("Tài khoản chưa gắn hồ sơ giảng viên");
+        Integer allowed = jdbc.queryForObject("""
+            SELECT count(*) FROM teaching_assignments
+            WHERE teacher_id = ? AND course_section_id = ?
+            """, Integer.class, actor.teacherId(), sectionId);
+        if (allowed == null || allowed == 0) {
+            throw Text.forbidden("Bạn không được phân công lớp học phần này");
+        }
+    }
+
+    public List<Long> assignedSectionIds(Actor actor) {
+        if (actor.isAdmin()) return List.of();
+        if (actor.teacherId() == null) throw Text.forbidden("Tài khoản chưa gắn hồ sơ giảng viên");
+        return jdbc.queryForList(
+            "SELECT course_section_id FROM teaching_assignments WHERE teacher_id = ?",
+            Long.class, actor.teacherId());
     }
 
     private Enrollment find(Long id) {
