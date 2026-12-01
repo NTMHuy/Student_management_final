@@ -55,9 +55,14 @@ export const navigationConfig: NavSection[] = [
     title: 'QUẢN LÝ',
     items: [
       {
-        label: 'Lớp được phân công',
+        label: 'Lớp học phần được phân công',
         href: '/my-classes',
         icon: GraduationCap,
+      },
+      {
+        label: 'Lớp cố vấn học tập',
+        href: '/my-advisory-classes',
+        icon: School,
       },
       {
         label: 'Giảng viên',
@@ -93,6 +98,11 @@ export const navigationConfig: NavSection[] = [
         label: 'Phân công giảng dạy',
         href: '/assignments',
         icon: ClipboardList,
+      },
+      {
+        label: 'Phân công cố vấn học tập',
+        href: '/advisory-assignments',
+        icon: GraduationCap,
       },
     ],
   },
@@ -130,7 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         if (isLoading || !isAuthenticated) return false;
         if (role === 'admin') return true;
         // Teachers only need class/student work, grades, attendance and profile settings.
-        return ['/dashboard', '/my-classes', '/grades', '/attendance'].some(
+        return ['/dashboard', '/my-classes', '/my-advisory-classes', '/grades', '/attendance'].some(
           (href) => item.href === href || (href === '/attendance' && item.href === '/attendance/history'),
         );
       }),
