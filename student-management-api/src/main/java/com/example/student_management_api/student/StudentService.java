@@ -12,8 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Quản lý hồ sơ sinh viên đại học.
- * Trong giai đoạn chuyển đổi, chỉ ADMIN được CRUD hồ sơ sinh viên.
- * Phạm vi dữ liệu dành cho giáo viên sẽ được bổ sung cùng module phân công giảng dạy.
+ * Hồ sơ phổ thông cũ được giữ lại trong giai đoạn chuyển đổi và không xuất hiện
+ * trong các API quản lý sinh viên đại học cho đến khi được chuyển đổi rõ ràng.
  */
 @Service
 @Transactional(readOnly = true)
@@ -35,6 +35,8 @@ public class StudentService {
         Student.Status st = Text.parseEnum(Student.Status.class, status, "Trạng thái không hợp lệ");
 
         return students.findAllByOrderByStudentCode().stream()
+                // Không đưa hồ sơ K-12 còn class_id nhưng chưa có student_class_id vào API đại học.
+                .filter(s -> s.getStudentClass() != null)
                 .filter(s -> q.isEmpty()
                         || Text.containsIgnoreCase(s.getStudentCode(), q)
                         || Text.containsIgnoreCase(s.getFullName(), q)
@@ -52,7 +54,8 @@ public class StudentService {
     public StudentResponse get(Actor actor, Long id) {
         actor.requireAdmin();
         Student student = students.findWithStudentClassById(id)
-                .orElseThrow(() -> Text.notFound("Không tìm thấy sinh viên"));
+                .filter(s -> s.getStudentClass() != null)
+                .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
         return StudentResponse.from(student);
     }
 
@@ -74,7 +77,8 @@ public class StudentService {
     public StudentResponse update(Actor actor, Long id, StudentRequest request) {
         actor.requireAdmin();
         Student student = students.findWithStudentClassById(id)
-                .orElseThrow(() -> Text.notFound("Không tìm thấy sinh viên"));
+                .filter(s -> s.getStudentClass() != null)
+                .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
         StudentClass target = resolveStudentClass(request.studentClassId());
         apply(student, request, target);
         return StudentResponse.from(student);
@@ -84,7 +88,8 @@ public class StudentService {
     public void delete(Actor actor, Long id) {
         actor.requireAdmin();
         Student student = students.findWithStudentClassById(id)
-                .orElseThrow(() -> Text.notFound("Không tìm thấy sinh viên"));
+                .filter(s -> s.getStudentClass() != null)
+                .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
         students.delete(student);
     }
 
