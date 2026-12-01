@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { Teacher } from '../types';
 import { X, Mail, Phone, BookOpen, GraduationCap, Award } from 'lucide-react';
 
@@ -73,9 +74,11 @@ export const TeacherDetailModal: React.FC<TeacherDetailModalProps> = ({
           <div className="p-3 bg-surface-container-low rounded-xl flex flex-col gap-1">
             <span className="text-[11px] font-semibold text-outline uppercase flex items-center gap-1">
               <GraduationCap className="w-3.5 h-3.5" />
-              Học phần được phân công
+              Phân công giảng dạy
             </span>
-            <span className="font-medium text-on-surface">{(teacher.subjectTaught || 'Xem tại mục Phân công giảng dạy')}</span>
+            <Link href={`/assignments?teacherId=${encodeURIComponent(teacher.id)}`} className="font-medium text-primary hover:underline">
+              Xem các lớp học phần được phân công
+            </Link>
           </div>
 
           <div className="flex flex-col gap-2 p-3 bg-surface-container-low rounded-xl">
