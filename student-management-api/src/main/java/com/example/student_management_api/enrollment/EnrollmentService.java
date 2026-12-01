@@ -69,11 +69,8 @@ public class EnrollmentService {
                 WHERE e.student_id = st.id AND e.course_section_id = cs.id
                   AND e.status IN ('REGISTERED','ACTIVE','WITHDRAWN')
               )
-              AND (
-                NOT EXISTS (SELECT 1 FROM subject_majors sm0 WHERE sm0.subject_id = cs.subject_id)
-                OR EXISTS (SELECT 1 FROM subject_majors sm
-                           WHERE sm.subject_id = cs.subject_id AND sm.major_id = sc.major_id)
-              )
+              AND EXISTS (SELECT 1 FROM subject_majors sm
+                          WHERE sm.subject_id = cs.subject_id AND sm.major_id = sc.major_id)
               AND (? = '' OR lower(st.student_code) LIKE ?
                    OR lower(st.full_name) LIKE ? OR lower(sc.class_code) LIKE ?)
             ORDER BY st.student_code
@@ -117,15 +114,16 @@ public class EnrollmentService {
         Integer hasCurriculum = jdbc.queryForObject(
             "SELECT count(*) FROM subject_majors WHERE subject_id = ?",
             Integer.class, section.getSubject().getId());
-        if (hasCurriculum != null && hasCurriculum > 0) {
-            Integer eligible = jdbc.queryForObject("""
-                SELECT count(*) FROM subject_majors
-                WHERE subject_id = ? AND major_id = ?
-                """, Integer.class, section.getSubject().getId(),
-                student.getStudentClass().getMajor().getId());
-            if (eligible == null || eligible == 0) {
-                throw Text.conflict("Ngành đào tạo của sinh viên không áp dụng môn học phần này");
-            }
+        if (hasCurriculum == null || hasCurriculum == 0) {
+            throw Text.conflict("Môn học chưa được cấu hình ngành áp dụng. Vui lòng liên hệ quản trị viên");
+        }
+        Integer eligible = jdbc.queryForObject("""
+            SELECT count(*) FROM subject_majors
+            WHERE subject_id = ? AND major_id = ?
+            """, Integer.class, section.getSubject().getId(),
+            student.getStudentClass().getMajor().getId());
+        if (eligible == null || eligible == 0) {
+            throw Text.conflict("Ngành đào tạo của sinh viên không áp dụng môn học phần này");
         }
 
         Enrollment previous = enrollments.findByStudentIdAndCourseSectionId(student.getId(), section.getId())
