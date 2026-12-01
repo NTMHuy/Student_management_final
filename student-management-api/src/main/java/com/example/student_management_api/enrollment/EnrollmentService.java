@@ -63,7 +63,12 @@ public class EnrollmentService {
         if (section.getStatus() != CourseSection.Status.OPEN) {
             throw Text.conflict("Lớp học phần chưa mở đăng ký hoặc đã đóng");
         }
-        if (enrollments.existsByStudentIdAndCourseSectionId(student.getId(), section.getId())) {
+        Enrollment previous = enrollments.findByStudentIdAndCourseSectionId(student.getId(), section.getId())
+            .orElse(null);
+        if (previous != null) {
+            if (previous.getStatus() == Enrollment.Status.WITHDRAWN) {
+                throw Text.conflict("Sinh viên đã rút khỏi lớp học phần này và không thể đăng ký lại");
+            }
             throw Text.conflict("Sinh viên đã được đăng ký vào lớp học phần này");
         }
 
