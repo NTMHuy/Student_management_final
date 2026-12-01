@@ -4,6 +4,8 @@ export interface Teacher {
   id: string;
   teacherCode: string;
   fullName: string;
+  gender?: 'male' | 'female';
+  dateOfBirth?: string;
   titleRole: string; // e.g. "Giảng viên chính", "Trưởng bộ môn"
   department: string; // e.g. "Khoa Công nghệ thông tin"
   subjectTaught: string; // Managed through teaching assignments
