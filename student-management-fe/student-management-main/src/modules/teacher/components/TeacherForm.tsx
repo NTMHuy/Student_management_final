@@ -33,8 +33,8 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
     if (initialData) {
       setFormData({
         fullName: initialData.fullName,
-        gender: 'male',
-        dateOfBirth: '1985-06-20',
+        gender: initialData.gender || 'male',
+        dateOfBirth: initialData.dateOfBirth || '',
         phone: initialData.phone,
         email: initialData.email,
         department: initialData.department,
@@ -47,7 +47,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
       setFormData({
         fullName: '',
         gender: 'male',
-        dateOfBirth: '1988-03-15',
+        dateOfBirth: '',
         phone: '',
         email: '',
         department: '',
