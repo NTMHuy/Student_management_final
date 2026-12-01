@@ -26,8 +26,8 @@ public class CourseSessionController {
     }
 
     @GetMapping("/{id}")
-    public CourseSessionResponse get(@PathVariable Long id) {
-        return service.get(id);
+    public CourseSessionResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.get(actors.from(jwt), id);
     }
 
     @PostMapping
