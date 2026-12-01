@@ -1,5 +1,5 @@
-import NewTeacherPage from '@/modules/teacher/components/NewTeacherPage';
+import { redirect } from 'next/navigation';
 
-export default function Page() {
-  return <NewTeacherPage />;
+export default function NewTeacherPage() {
+  redirect('/teachers');
 }
