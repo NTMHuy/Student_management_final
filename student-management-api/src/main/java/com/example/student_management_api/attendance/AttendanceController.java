@@ -226,6 +226,7 @@ public class AttendanceController {
             SELECT count(*) FROM course_sessions cs
             JOIN enrollments e ON e.course_section_id = cs.course_section_id
             WHERE cs.id = ? AND e.id = ? AND e.status IN ('REGISTERED','ACTIVE')
+              AND cs.status <> 'CANCELLED'
             """, Integer.class, sessionId, enrollmentId);
         if (valid == null || valid == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
