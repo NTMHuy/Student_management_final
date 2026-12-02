@@ -1,5 +1,5 @@
 'use client';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import { RefreshCw, Users, GraduationCap } from 'lucide-react';
 
@@ -13,6 +13,7 @@ export default function MyAdvisoryClassesPage() {
   const [loading, setLoading] = useState(true);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [error, setError] = useState('');
+  const studentsRequestId = useRef(0);
 
   const loadClasses = useCallback(async () => {
     setLoading(true); setError('');
@@ -25,13 +26,21 @@ export default function MyAdvisoryClassesPage() {
   }, []);
 
   const loadStudents = useCallback(async () => {
-    if (!selected) { setStudents([]); return; }
+    const requestId = ++studentsRequestId.current;
+    if (!selected) { setStudents([]); setStudentsLoading(false); return; }
     setStudentsLoading(true);
+    setError('');
     try {
       const data = await apiRequest<Student[]>('/api/homeroom-assignments/my-classes/' + selected + '/students');
-      setStudents(data);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Không thể tải danh sách sinh viên.'); }
-    finally { setStudentsLoading(false); }
+      if (requestId === studentsRequestId.current) setStudents(data);
+    } catch (e) {
+      if (requestId === studentsRequestId.current) {
+        setStudents([]);
+        setError(e instanceof Error ? e.message : 'Không thể tải danh sách sinh viên.');
+      }
+    } finally {
+      if (requestId === studentsRequestId.current) setStudentsLoading(false);
+    }
   }, [selected]);
 
   useEffect(() => { void loadClasses(); }, [loadClasses]);
@@ -40,7 +49,7 @@ export default function MyAdvisoryClassesPage() {
 
   return <div className="flex flex-col gap-5">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl sm:text-3xl font-bold text-primary">Lớp cố vấn học tập</h1>
-      <p className="mt-1 text-sm text-on-surface-variant">Theo dõi thông tin và danh sách sinh viên thuộc lớp hành chính được phân công cố vấn.</p></div>
+      <p className="mt-1 text-sm text-on-surface-variant">Giáo viên chỉ xem danh sách và thông tin sinh viên. Việc tạo hồ sơ, chuyển lớp hoặc cập nhật lớp hành chính do quản trị viên thực hiện trong mục Quản lý sinh viên.</p></div>
       <button onClick={()=>{void loadClasses();}} disabled={loading} className="flex items-center gap-2 rounded-xl bg-surface-container px-3 py-2 text-sm"><RefreshCw className="h-4 w-4"/>Làm mới</button></div>
     {error&&<p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-error">{error}</p>}
     {loading?<p>Đang tải danh sách lớp...</p>:!classes.length?<p className="rounded-xl bg-surface-container-low p-5 text-sm">Bạn chưa được phân công làm cố vấn học tập cho lớp sinh viên nào.</p>:<>
@@ -55,7 +64,7 @@ export default function MyAdvisoryClassesPage() {
       <section className="overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-lowest">
         <div className="border-b border-outline-variant/20 p-4"><h2 className="font-semibold">Danh sách sinh viên lớp {active?.classCode}</h2><p className="mt-1 text-xs text-on-surface-variant">{active?.majorName} · Khóa {active?.intakeYear} · {students.length} sinh viên</p></div>
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-surface-container-low"><tr>{['Mã sinh viên','Họ và tên','Email','Số điện thoại','Trạng thái'].map(x=><th key={x} className="p-3 text-left">{x}</th>)}</tr></thead><tbody>
-          {studentsLoading?<tr><td colSpan={5} className="p-8 text-center">Đang tải sinh viên...</td></tr>:!students.length?<tr><td colSpan={5} className="p-8 text-center text-on-surface-variant">Lớp chưa có sinh viên.</td></tr>:students.map(s=><tr key={s.id} className="border-t border-outline-variant/10"><td className="p-3 font-mono">{s.studentCode}</td><td className="p-3 font-medium">{s.fullName}</td><td className="p-3">{s.email||'—'}</td><td className="p-3">{s.phone||'—'}</td><td className="p-3">{s.status}</td></tr>)}
+          {studentsLoading?<tr><td colSpan={5} className="p-8 text-center">Đang tải sinh viên...</td></tr>:!students.length?<tr><td colSpan={5} className="p-8 text-center text-on-surface-variant">Lớp hiện chưa có hồ sơ sinh viên được gán vào. Vui lòng liên hệ quản trị viên để tạo hồ sơ hoặc cập nhật trường Lớp sinh viên trong mục Quản lý sinh viên.</td></tr>:students.map(s=><tr key={s.id} className="border-t border-outline-variant/10"><td className="p-3 font-mono">{s.studentCode}</td><td className="p-3 font-medium">{s.fullName}</td><td className="p-3">{s.email||'—'}</td><td className="p-3">{s.phone||'—'}</td><td className="p-3">{s.status}</td></tr>)}
         </tbody></table></div>
       </section>
     </>}
