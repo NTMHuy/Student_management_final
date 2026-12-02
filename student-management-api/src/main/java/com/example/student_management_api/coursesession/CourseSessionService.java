@@ -92,6 +92,45 @@ public class CourseSessionService {
             .orElseThrow(() -> Text.notFound("Không tìm thấy buổi học"));
     }
 
+    private void validateNoScheduleConflict(
+            CourseSession current, Long sectionId, CourseSessionRequest request) {
+        String excludeCurrent = current.getId() == null ? "" : " AND id <> ?";
+        String sectionSql = """
+            SELECT count(*) FROM course_sessions
+            WHERE course_section_id = ?
+              AND session_date = ?
+              AND status <> 'CANCELLED'
+              AND start_time < ?
+              AND end_time > ?
+            """ + excludeCurrent;
+        List<Object> sectionParams = new java.util.ArrayList<>(List.of(
+            sectionId, request.sessionDate(), request.endTime(), request.startTime()));
+        if (current.getId() != null) sectionParams.add(current.getId());
+        Integer sectionConflicts = jdbc.queryForObject(
+            sectionSql, Integer.class, sectionParams.toArray());
+        if (sectionConflicts != null && sectionConflicts > 0) {
+            throw Text.conflict("Bu lớp học phần đã có buổi học trùng khung giờ");
+        }
+
+        String room = Text.blankToNull(request.room());
+        if (room == null) return;
+        String roomSql = """
+            SELECT count(*) FROM course_sessions
+            WHERE lower(trim(room)) = lower(trim(?))
+              AND session_date = ?
+              AND status <> 'CANCELLED'
+              AND start_time < ?
+              AND end_time > ?
+            """ + excludeCurrent;
+        List<Object> roomParams = new java.util.ArrayList<>(List.of(
+            room, request.sessionDate(), request.endTime(), request.startTime()));
+        if (current.getId() != null) roomParams.add(current.getId());
+        Integer roomConflicts = jdbc.queryForObject(roomSql, Integer.class, roomParams.toArray());
+        if (roomConflicts != null && roomConflicts > 0) {
+            throw Text.conflict("Phòng học đã được sử dụng trong khung giờ này");
+        }
+    }
+
     private void apply(CourseSession session, CourseSessionRequest request) {
         if (!request.endTime().isAfter(request.startTime())) {
             throw Text.badRequest("Giờ kết thúc phải sau giờ bắt đầu");
@@ -104,6 +143,13 @@ public class CourseSessionService {
         }
         CourseSession.Status status = Text.parseEnum(
             CourseSession.Status.class, request.status(), "Trạng thái buổi học không hợp lệ");
+
+        // Cancelled sessions do not reserve a timetable slot. For active sessions,
+        // reject overlaps within the same section and room conflicts across sections.
+        if (status != CourseSession.Status.CANCELLED) {
+            validateNoScheduleConflict(session, section.getId(), request);
+        }
+
         session.setCourseSection(section);
         session.setSessionDate(request.sessionDate());
         session.setStartTime(request.startTime());
