@@ -49,8 +49,8 @@ The following code changes have been committed to `feature/university-student-ma
 The following findings were confirmed by source review and the attendance screenshot. Keep them visible until the corresponding end-to-end verification passes.
 
 - [ ] **Course-session data completeness:** the screenshot shows course section `CTDL-01` has only one selectable session (2026-10-20, 07:30–09:30, A101). The dropdown itself is rendering; the immediate issue is that only one session is returned for that section. Inspect the administrator scheduling workflow and database rows before treating this as a frontend defect. Do not generate recurring sessions automatically without confirming the institution's timetable rules.
-- [ ] **Course-session scheduling validation:** `CourseSessionService.apply` currently validates only end time after start time and whether the section is cancelled/completed. It does not check overlapping sessions for the same section or room conflicts across sections.
-- [x] **Batch attendance duplicate protection:** reject empty batches and duplicate enrollment IDs; validate the complete request before writing records. Code implemented; automated/backend verification pending.
+- [ ] **Course-session scheduling validation:** added overlap checks for the same course section and room conflicts across sections (case/whitespace-insensitive room matching); cancelled sessions do not reserve a slot. Code implemented; backend tests and real timetable verification pending.
+- [ ] **Batch attendance duplicate protection:** reject empty batches and duplicate enrollment IDs; validate the complete request before writing records. Code implemented; automated/backend verification pending.
 - [ ] **Attendance edit policy:** define and enforce whether attendance can be edited after a session is marked COMPLETED. Current save validation blocks CANCELLED sessions but does not distinguish SCHEDULED from COMPLETED.
 - [ ] **Attendance warning semantics:** verify that warning totals should count absence events across different course sections independently; consider whether repeated sessions in the same day should count as separate absences.
 - [ ] **Attendance history completeness:** endpoint currently caps results at 500 without pagination. Add explicit pagination or a documented bounded date range.
@@ -211,7 +211,7 @@ Do not assume a command passed merely because it is listed here; record the actu
 | 2026-12-01 | Restricted enrollment reads to administrators | Implemented; local verification pending |
 | 2026-12-01 | Added course-section row locking around enrollment capacity checks | Implemented; local concurrency test pending |
 | 2026-12-01 | Rejected attendance for cancelled sessions | Implemented; local verification pending |
-| 2026-12-01 | Clarified duplicate registration behavior after withdrawal | Implemented; policy test pending |\n| 2026-12-02 | Attendance batch rejects empty payloads and duplicate enrollment IDs before writing | Implemented; backend test/build pending |\n| 2026-12-02 | Recorded attendance/course-session logic findings from code and screenshot review | Audit findings tracked; fixes pending |
+| 2026-12-01 | Clarified duplicate registration behavior after withdrawal | Implemented; policy test pending |\n| 2026-12-02 | Attendance batch rejects empty payloads and duplicate enrollment IDs before writing | Implemented; backend test/build pending |\n| 2026-12-02 | Recorded attendance/course-session logic findings from code and screenshot review | Audit findings tracked; fixes pending |\n| 2026-12-02 | Added backend conflict checks for overlapping sessions in the same section and room conflicts across sections | Implemented; backend tests and institutional timetable rules verification pending |
 
 ## 6. Working rules
 
