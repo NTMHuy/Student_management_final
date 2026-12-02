@@ -211,7 +211,10 @@ Do not assume a command passed merely because it is listed here; record the actu
 | 2026-12-01 | Restricted enrollment reads to administrators | Implemented; local verification pending |
 | 2026-12-01 | Added course-section row locking around enrollment capacity checks | Implemented; local concurrency test pending |
 | 2026-12-01 | Rejected attendance for cancelled sessions | Implemented; local verification pending |
-| 2026-12-01 | Clarified duplicate registration behavior after withdrawal | Implemented; policy test pending |\n| 2026-12-02 | Attendance batch rejects empty payloads and duplicate enrollment IDs before writing | Implemented; backend test/build pending |\n| 2026-12-02 | Recorded attendance/course-session logic findings from code and screenshot review | Audit findings tracked; fixes pending |\n| 2026-12-02 | Added backend conflict checks for overlapping sessions in the same section and room conflicts across sections | Implemented; backend tests and institutional timetable rules verification pending |
+| 2026-12-01 | Clarified duplicate registration behavior after withdrawal | Implemented; policy test pending |
+| 2026-12-02 | Attendance batch rejects empty payloads and duplicate enrollment IDs before writing | Implemented; backend test/build pending |
+| 2026-12-02 | Recorded attendance/course-session logic findings from code and screenshot review | Audit findings tracked; fixes pending |
+| 2026-12-02 | Added backend conflict checks for overlapping sessions in the same section and room conflicts across sections | Implemented; backend tests and institutional timetable rules verification pending |
 
 ## 6. Working rules
 
