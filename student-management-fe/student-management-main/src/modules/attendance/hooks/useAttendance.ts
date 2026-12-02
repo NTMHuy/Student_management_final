@@ -12,6 +12,8 @@ const message = (e: unknown, fallback: string) => e instanceof Error ? e.message
 export const useAttendance = () => {
   const { options, isLoading: optionsLoading, error: optionsError } = useTeachingOptions();
   const [sessions, setSessions] = useState<CourseSessionOption[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
   const [dailyItems, setDailyItems] = useState<DailyAttendanceItem[]>([]);
   const [earlyWarnings, setEarlyWarnings] = useState<AttendanceEarlyWarning[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -20,6 +22,7 @@ export const useAttendance = () => {
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<AttendanceFiltersState>({ courseSectionId: '', courseSessionId: '' });
   const dailyRequestId = useRef(0);
+  const sessionsRequestId = useRef(0);
 
   const sections = options.courseSections;
   useEffect(() => {
@@ -32,13 +35,39 @@ export const useAttendance = () => {
   }, [optionsLoading, sections]);
 
   useEffect(() => {
-    let active = true;
+    const requestId = ++sessionsRequestId.current;
     setSessions([]);
-    if (!filters.courseSectionId) return;
+    setSessionsError(null);
+    if (!filters.courseSectionId) {
+      setSessionsLoading(false);
+      return;
+    }
+
+    setSessionsLoading(true);
     attendanceService.getCourseSessions(filters.courseSectionId)
-      .then(data => { if (active) setSessions(data.filter(s => s.status !== 'cancelled')); })
-      .catch(e => { if (active) setError(message(e, 'Không thể tải lịch học.')); });
-    return () => { active = false; };
+      .then(data => {
+        if (requestId !== sessionsRequestId.current) return;
+        const available = data
+          .filter(session => session.status?.toLowerCase() !== 'cancelled')
+          .sort((a, b) => {
+            const dateCompare = a.sessionDate.localeCompare(b.sessionDate);
+            return dateCompare || a.startTime.localeCompare(b.startTime);
+          });
+        setSessions(available);
+      })
+      .catch(e => {
+        if (requestId === sessionsRequestId.current) {
+          setSessions([]);
+          setSessionsError(message(e, 'Không thể tải danh sách buổi học.'));
+        }
+      })
+      .finally(() => {
+        if (requestId === sessionsRequestId.current) setSessionsLoading(false);
+      });
+
+    return () => {
+      if (requestId === sessionsRequestId.current) sessionsRequestId.current++;
+    };
   }, [filters.courseSectionId]);
 
   useEffect(() => {
@@ -107,7 +136,7 @@ export const useAttendance = () => {
   const attendanceRate = total ? (((presentCount + lateCount) / total) * 100).toFixed(1) : '0.0';
 
   return {
-    sections, sessions, optionsLoading, optionsError, dailyItems, earlyWarnings,
+    sections, sessions, sessionsLoading, sessionsError, optionsLoading, optionsError, dailyItems, earlyWarnings,
     isLoading, isSaving, isDirty, error, filters, setFilters, setStudentStatus,
     setStudentNote, markAllPresent, saveDaily, refresh: fetchDaily, total,
     presentCount, excusedCount, unexcusedCount, lateCount, pendingCount, attendanceRate,
