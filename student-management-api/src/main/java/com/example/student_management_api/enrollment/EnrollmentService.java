@@ -54,6 +54,22 @@ public class EnrollmentService {
     public List<StudentCandidate> eligibleStudents(Actor actor, Long courseSectionId, String search) {
         if (courseSectionId == null) throw Text.badRequest("Vui lòng chọn lớp học phần");
         requireSectionAccess(actor, courseSectionId);
+        Integer sectionOpen = jdbc.queryForObject(
+            "SELECT count(*) FROM course_sections WHERE id = ? AND status = 'OPEN'",
+            Integer.class, courseSectionId);
+        if (sectionOpen == null || sectionOpen == 0) {
+            throw Text.conflict("Chỉ có thể thêm sinh viên khi lớp học phần đang mở đăng ký");
+        }
+        Integer occupied = jdbc.queryForObject("""
+            SELECT count(*) FROM enrollments
+            WHERE course_section_id = ? AND status IN ('REGISTERED', 'ACTIVE')
+            """, Integer.class, courseSectionId);
+        Integer capacity = jdbc.queryForObject(
+            "SELECT capacity FROM course_sections WHERE id = ?", Integer.class, courseSectionId);
+        if (capacity != null && occupied != null && occupied >= capacity) {
+            throw Text.conflict("Lớp học phần đã đủ sĩ số");
+        }
+
         String query = search == null ? "" : search.trim().toLowerCase();
         return jdbc.query("""
             SELECT st.id, st.student_code, st.full_name,
@@ -67,7 +83,6 @@ public class EnrollmentService {
               AND NOT EXISTS (
                 SELECT 1 FROM enrollments e
                 WHERE e.student_id = st.id AND e.course_section_id = cs.id
-                  AND e.status IN ('REGISTERED','ACTIVE','WITHDRAWN')
               )
               AND EXISTS (SELECT 1 FROM subject_majors sm
                           WHERE sm.subject_id = cs.subject_id AND sm.major_id = sc.major_id)
