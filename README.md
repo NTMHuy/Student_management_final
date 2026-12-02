@@ -39,7 +39,7 @@ The following code changes have been committed to `feature/university-student-ma
 - [x] Keep legacy K-12 student records without a university student class out of the university student API.
 - [x] Restrict course-session detail access to administrators and teachers assigned to the relevant course section.
 - [x] Query teacher course sessions by assigned course-section IDs instead of loading every session and filtering in application memory.
-- [x] Restrict enrollment read operations to administrators.
+- [x] Scope enrollment read operations to administrators and teachers assigned to the relevant course section.
 - [x] Serialize enrollment capacity checks by locking the target course-section row within the registration transaction.
 - [x] Reject attendance records for cancelled course sessions.
 - [x] Return a clear conflict when a student tries to register again after withdrawing from the same course section.
@@ -52,7 +52,7 @@ The following findings were confirmed by source review and the attendance screen
 - [ ] **Course-session scheduling validation:** added overlap checks for the same course section and room conflicts across sections (case/whitespace-insensitive room matching); cancelled sessions do not reserve a slot. Code implemented; backend tests and real timetable verification pending.
 - [ ] **Batch attendance duplicate protection:** reject empty batches and duplicate enrollment IDs; validate the complete request before writing records. Code implemented; automated/backend verification pending.
 - [ ] **Attendance edit policy:** define and enforce whether attendance can be edited after a session is marked COMPLETED. Current save validation blocks CANCELLED sessions but does not distinguish SCHEDULED from COMPLETED.
-- [ ] **Attendance warning semantics:** verify that warning totals should count absence events across different course sections independently; consider whether repeated sessions in the same day should count as separate absences.
+- [ ] **Attendance warning semantics:** warning totals count EXCUSED and UNEXCUSED records (not LATE); adjusted the date boundary so a 30-day window includes exactly today and the previous 29 days. Confirm the institution's threshold policy and whether separate course sessions on the same day count independently.
 - [ ] **Attendance history completeness:** endpoint currently caps results at 500 without pagination. Add explicit pagination or a documented bounded date range.
 - [ ] **Enrollment listing scalability:** moved role, section, student and status filtering into a fetch-joined database query (avoids loading every enrollment and N+1 relationship queries). Pagination is still pending.
 
@@ -214,7 +214,7 @@ Do not assume a command passed merely because it is listed here; record the actu
 | 2026-12-01 | Clarified duplicate registration behavior after withdrawal | Implemented; policy test pending |
 | 2026-12-02 | Attendance batch rejects empty payloads and duplicate enrollment IDs before writing | Implemented; backend test/build pending |
 | 2026-12-02 | Recorded attendance/course-session logic findings from code and screenshot review | Audit findings tracked; fixes pending |
-| 2026-12-02 | Added backend conflict checks for overlapping sessions in the same section and room conflicts across sections | Implemented; backend tests and institutional timetable rules verification pending |\n| 2026-12-02 | Replaced in-memory enrollment list filtering with actor-scoped database query and fetch joins | Implemented; backend tests and API compatibility verification pending |
+| 2026-12-02 | Added backend conflict checks for overlapping sessions in the same section and room conflicts across sections | Implemented; backend tests and institutional timetable rules verification pending |\n| 2026-12-02 | Replaced in-memory enrollment list filtering with actor-scoped database query and fetch joins | Implemented; backend tests and API compatibility verification pending |\n| 2026-12-02 | Corrected attendance warning date boundary to include exactly the requested number of calendar days | Implemented; backend tests pending |
 
 ## 6. Working rules
 
