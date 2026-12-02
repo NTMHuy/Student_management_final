@@ -7,6 +7,9 @@ import java.math.RoundingMode;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -42,7 +45,7 @@ public class GradeController {
                                @RequestParam Long courseSectionId) {
         Actor actor = actors.from(jwt);
         requireSectionAccess(actor, courseSectionId);
-        List<GradeRow> rows = jdbc.query("""
+        List<GradeRow> baseRows = jdbc.query("""
             SELECT e.id enrollment_id, s.id student_id, s.student_code, s.full_name,
                    cs.section_code, sub.name subject_name,
                    cs.process_weight, cs.midterm_weight, cs.final_weight,
@@ -58,12 +61,36 @@ public class GradeController {
                 rs.getLong("enrollment_id"), rs.getLong("student_id"),
                 rs.getString("student_code"), rs.getString("full_name"),
                 rs.getString("section_code"), rs.getString("subject_name"),
-                scores(rs.getLong("enrollment_id")),
-                rs.getBigDecimal("process_weight"), rs.getBigDecimal("midterm_weight"),
+                List.of(), rs.getBigDecimal("process_weight"), rs.getBigDecimal("midterm_weight"),
                 rs.getBigDecimal("final_weight"), rs.getBigDecimal("process_average"),
                 rs.getBigDecimal("midterm_score"), rs.getBigDecimal("final_score"),
                 rs.getBigDecimal("total_score")), courseSectionId);
-        return rows;
+
+        if (baseRows.isEmpty()) return baseRows;
+        List<Long> enrollmentIds = baseRows.stream().map(GradeRow::enrollmentId).toList();
+        String placeholders = String.join(",", java.util.Collections.nCopies(enrollmentIds.size(), "?"));
+        Map<Long, List<ScoreValue>> scoresByEnrollment = new HashMap<>();
+        jdbc.query("""
+            SELECT enrollment_id,id,component_type,attempt_number,score,note
+            FROM university_grade_records
+            WHERE enrollment_id IN (%s)
+            ORDER BY enrollment_id,
+              CASE component_type WHEN 'PROCESS' THEN 1 WHEN 'MIDTERM' THEN 2 ELSE 3 END,
+              attempt_number
+            """.formatted(placeholders), rs -> {
+                Long enrollmentId = rs.getLong("enrollment_id");
+                scoresByEnrollment.computeIfAbsent(enrollmentId, ignored -> new ArrayList<>())
+                    .add(new ScoreValue(rs.getLong("id"), rs.getString("component_type"),
+                        rs.getInt("attempt_number"), rs.getBigDecimal("score"), rs.getString("note")));
+            }, enrollmentIds.toArray());
+        List<GradeRow> rows = baseRows.stream().map(row -> new GradeRow(
+            row.enrollmentId(), row.studentId(), row.studentCode(), row.fullName(),
+            row.sectionCode(), row.subjectName(),
+            scoresByEnrollment.getOrDefault(row.enrollmentId(), List.of()),
+            row.processWeight(), row.midtermWeight(), row.finalWeight(),
+            row.processAverage(), row.midtermScore(), row.finalScore(), row.totalScore()
+        )).toList();
+
     }
 
     @PutMapping("/batch")
@@ -137,15 +164,6 @@ public class GradeController {
             }
             recalculate(entry.enrollmentId());
         }
-    }
-
-    private List<ScoreValue> scores(Long enrollmentId) {
-        return jdbc.query("""
-            SELECT id,component_type,attempt_number,score,note
-            FROM university_grade_records WHERE enrollment_id=?
-            ORDER BY CASE component_type WHEN 'PROCESS' THEN 1 WHEN 'MIDTERM' THEN 2 ELSE 3 END,attempt_number
-            """, (rs,n) -> new ScoreValue(rs.getLong("id"),rs.getString("component_type"),
-                rs.getInt("attempt_number"),rs.getBigDecimal("score"),rs.getString("note")), enrollmentId);
     }
 
     private void recalculate(Long enrollmentId) {
