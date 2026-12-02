@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   DailyAttendanceItem, AttendanceHistoryItem, AttendanceEarlyWarning,
   AttendanceStatus, AttendanceFiltersState, AttendanceHistoryFiltersState, CourseSessionOption,
@@ -19,6 +19,7 @@ export const useAttendance = () => {
   const [isDirty, setIsDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filters, setFilters] = useState<AttendanceFiltersState>({ courseSectionId: '', courseSessionId: '' });
+  const dailyRequestId = useRef(0);
 
   const sections = options.courseSections;
   useEffect(() => {
@@ -47,11 +48,28 @@ export const useAttendance = () => {
   }, [sessions]);
 
   const fetchDaily = useCallback(async () => {
-    if (!filters.courseSessionId) { setDailyItems([]); return; }
+    const requestId = ++dailyRequestId.current;
+    if (!filters.courseSessionId) {
+      setDailyItems([]);
+      setIsDirty(false);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true); setError(null);
-    try { setDailyItems(await attendanceService.getDailyAttendance(filters.courseSessionId)); setIsDirty(false); }
-    catch (e) { setDailyItems([]); setError(message(e, 'Không thể tải danh sách điểm danh.')); }
-    finally { setIsLoading(false); }
+    try {
+      const rows = await attendanceService.getDailyAttendance(filters.courseSessionId);
+      if (requestId === dailyRequestId.current) {
+        setDailyItems(rows);
+        setIsDirty(false);
+      }
+    } catch (e) {
+      if (requestId === dailyRequestId.current) {
+        setDailyItems([]);
+        setError(message(e, 'Không thể tải danh sách điểm danh.'));
+      }
+    } finally {
+      if (requestId === dailyRequestId.current) setIsLoading(false);
+    }
   }, [filters.courseSessionId]);
 
   const fetchWarnings = useCallback(async () => {
