@@ -31,7 +31,7 @@ export default function AttendancePage(){
  {error&&<p role="alert" className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{error}</p>}
  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
  <Stat label="Sinh viên" value={total} hint={pendingCount?pendingCount+' chưa điểm danh':''} icon={<Users className="w-5 h-5"/>}/>
- <Stat label="Có mặt" value={presentCount} hint={attendanceRate+'% đã ghi nhận'} icon={<CheckCircle2 className="w-5 h-5"/>}/>
+ <Stat label="Có mặt" value={presentCount} hint={attendanceRate+'% trên tổng sĩ số'} icon={<CheckCircle2 className="w-5 h-5"/>}/>
  <Stat label="Đi muộn" value={lateCount} icon={<Clock className="w-5 h-5"/>}/>
  <Stat label="Vắng mặt" value={excusedCount+unexcusedCount} hint={unexcusedCount+' không phép'} icon={<AlertTriangle className="w-5 h-5"/>}/>
  </div>
