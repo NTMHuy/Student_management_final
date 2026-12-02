@@ -5,7 +5,9 @@ import com.example.student_management_api.auth.ActorResolver;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -85,9 +87,22 @@ public class AttendanceController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thông tin điểm danh không hợp lệ");
         }
         requireSessionAccess(actor, body.courseSessionId());
+        if (body.entries().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Danh sách điểm danh đang trống");
+        }
+
+        // Validate the entire payload before writing anything. Duplicate enrollment IDs
+        // are rejected instead of silently letting the last entry overwrite earlier data.
+        Set<Long> enrollmentIds = new HashSet<>();
         for (AttendanceEntry entry : body.entries()) {
             validateRequest(body.courseSessionId(), entry == null ? null : entry.enrollmentId(),
                     entry == null ? null : entry.status());
+            if (!enrollmentIds.add(entry.enrollmentId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Danh sách điểm danh chứa sinh viên bị trùng");
+            }
+        }
+        for (AttendanceEntry entry : body.entries()) {
             save(actor, body.courseSessionId(), entry.enrollmentId(), entry.status(), entry.note());
         }
         return list(jwt, body.courseSessionId());
