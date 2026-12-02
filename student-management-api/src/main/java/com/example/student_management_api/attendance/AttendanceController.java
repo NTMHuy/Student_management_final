@@ -225,7 +225,9 @@ public class AttendanceController {
         Integer valid = jdbc.queryForObject("""
             SELECT count(*) FROM course_sessions cs
             JOIN enrollments e ON e.course_section_id = cs.course_section_id
+            JOIN students s ON s.id = e.student_id
             WHERE cs.id = ? AND e.id = ? AND e.status IN ('REGISTERED','ACTIVE')
+              AND s.status = 'ACTIVE'
               AND cs.status <> 'CANCELLED'
             """, Integer.class, sessionId, enrollmentId);
         if (valid == null || valid == 0) {
