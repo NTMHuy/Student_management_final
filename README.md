@@ -216,6 +216,7 @@ Do not assume a command passed merely because it is listed here; record the actu
 | 2026-12-02 | Recorded attendance/course-session logic findings from code and screenshot review | Audit findings tracked; fixes pending |
 | 2026-12-02 | Added backend conflict checks for overlapping sessions in the same section and room conflicts across sections | Implemented; backend tests and institutional timetable rules verification pending |\n| 2026-12-02 | Replaced in-memory enrollment list filtering with actor-scoped database query and fetch joins | Implemented; backend tests and API compatibility verification pending |\n| 2026-12-02 | Corrected attendance warning date boundary to include exactly the requested number of calendar days | Implemented; backend tests pending |
 | 2026-12-02 | Grade batch now validates empty/null/duplicate entries and score range before writes | Implemented; backend tests pending |
+| 2026-12-02 | Replaced grade N+1 score loading with a single query for all enrollments in the selected section | Implemented; backend tests pending |
 
 ## 6. Working rules
 
