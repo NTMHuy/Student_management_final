@@ -65,6 +65,11 @@ export const navigationConfig: NavSection[] = [
         icon: School,
       },
       {
+        label: 'Quản lý sinh viên',
+        href: '/students',
+        icon: GraduationCap,
+      },
+      {
         label: 'Giảng viên',
         href: '/teachers',
         icon: Users,
