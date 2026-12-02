@@ -84,8 +84,9 @@ export const useAttendance = () => {
   const unexcusedCount = dailyItems.filter(i => i.status === 'unexcused').length;
   const lateCount = dailyItems.filter(i => i.status === 'late').length;
   const pendingCount = dailyItems.filter(i => i.status === null).length;
-  const recorded = total - pendingCount;
-  const attendanceRate = recorded ? (((presentCount + lateCount) / recorded) * 100).toFixed(1) : '0.0';
+  // Tỷ lệ tham dự tính trên toàn bộ sinh viên trong danh sách, không chỉ
+  // những người đã được ghi nhận; sinh viên chưa điểm danh không bị loại khỏi mẫu số.
+  const attendanceRate = total ? (((presentCount + lateCount) / total) * 100).toFixed(1) : '0.0';
 
   return {
     sections, sessions, optionsLoading, optionsError, dailyItems, earlyWarnings,
