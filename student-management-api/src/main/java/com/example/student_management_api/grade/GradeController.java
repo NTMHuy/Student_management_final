@@ -5,6 +5,8 @@ import com.example.student_management_api.auth.ActorResolver;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -73,11 +75,31 @@ public class GradeController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dữ liệu bảng điểm không hợp lệ");
         }
         requireSectionAccess(actor, body.courseSectionId());
+        if (body.entries().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bảng điểm không có dữ liệu cần lưu");
+        }
+
+        // Validate the whole payload before executing any writes. A score cell is unique
+        // by enrollment + component + attempt; duplicates must not silently overwrite.
+        Set<String> entryKeys = new HashSet<>();
         for (BatchEntry entry : body.entries()) {
+            if (entry == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bản ghi điểm không hợp lệ");
+            }
             if (entry.enrollmentId() == null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu thông tin đăng ký học phần");
             }
             validateComponent(entry.componentType(), entry.attemptNumber());
+            String entryKey = entry.enrollmentId() + ":" + entry.componentType() + ":" + entry.attemptNumber();
+            if (!entryKeys.add(entryKey)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Bảng điểm chứa thành phần/lần nhập bị trùng");
+            }
+            if (entry.score() != null &&
+                    (entry.score().compareTo(BigDecimal.ZERO) < 0 ||
+                     entry.score().compareTo(BigDecimal.TEN) > 0)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Điểm phải nằm trong khoảng 0 đến 10");
+            }
             Integer belongs = jdbc.queryForObject("""
                 SELECT count(*) FROM enrollments
                 WHERE id=? AND course_section_id=? AND status IN ('REGISTERED','ACTIVE')
