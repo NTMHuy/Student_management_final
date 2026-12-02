@@ -184,7 +184,8 @@ public class AttendanceController {
             WHERE cs.session_date >= ?
             """);
         List<Object> params = new ArrayList<>();
-        params.add(LocalDate.now(SCHOOL_ZONE).minusDays(safeDays));
+        // Include today as day 1: a 30-day window spans today and the previous 29 calendar days.
+        params.add(LocalDate.now(SCHOOL_ZONE).minusDays(safeDays - 1L));
         appendTeacherScope(actor, sql, params, "sec.id");
         sql.append("""
             GROUP BY s.id, s.student_code, s.full_name, sc.class_name
