@@ -38,11 +38,10 @@ public class EnrollmentService {
         if (!actor.isAdmin() && courseSectionId != null && !allowed.contains(courseSectionId)) {
             throw Text.forbidden("Bạn không được phân công lớp học phần này");
         }
-        return enrollments.findAll().stream()
-            .filter(e -> actor.isAdmin() || allowed.contains(e.getCourseSection().getId()))
-            .filter(e -> courseSectionId == null || e.getCourseSection().getId().equals(courseSectionId))
-            .filter(e -> studentId == null || e.getStudent().getId().equals(studentId))
-            .filter(e -> parsed == null || e.getStatus() == parsed)
+        if (!actor.isAdmin() && allowed.isEmpty()) return List.of();
+        return enrollments.searchForActor(actor.isAdmin(), actor.isAdmin() ? List.of(0L) : allowed,
+                courseSectionId, studentId, parsed)
+            .stream()
             .map(EnrollmentResponse::from)
             .toList();
     }
