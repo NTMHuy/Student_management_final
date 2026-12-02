@@ -54,7 +54,7 @@ The following findings were confirmed by source review and the attendance screen
 - [ ] **Attendance edit policy:** define and enforce whether attendance can be edited after a session is marked COMPLETED. Current save validation blocks CANCELLED sessions but does not distinguish SCHEDULED from COMPLETED.
 - [ ] **Attendance warning semantics:** verify that warning totals should count absence events across different course sections independently; consider whether repeated sessions in the same day should count as separate absences.
 - [ ] **Attendance history completeness:** endpoint currently caps results at 500 without pagination. Add explicit pagination or a documented bounded date range.
-- [ ] **Enrollment listing scalability:** `EnrollmentService.list` currently loads all enrollment rows and filters in application memory; replace with database-side filtering and pagination.
+- [ ] **Enrollment listing scalability:** moved role, section, student and status filtering into a fetch-joined database query (avoids loading every enrollment and N+1 relationship queries). Pagination is still pending.
 
 ### 2.3 Remaining work — prioritized
 
@@ -214,7 +214,7 @@ Do not assume a command passed merely because it is listed here; record the actu
 | 2026-12-01 | Clarified duplicate registration behavior after withdrawal | Implemented; policy test pending |
 | 2026-12-02 | Attendance batch rejects empty payloads and duplicate enrollment IDs before writing | Implemented; backend test/build pending |
 | 2026-12-02 | Recorded attendance/course-session logic findings from code and screenshot review | Audit findings tracked; fixes pending |
-| 2026-12-02 | Added backend conflict checks for overlapping sessions in the same section and room conflicts across sections | Implemented; backend tests and institutional timetable rules verification pending |
+| 2026-12-02 | Added backend conflict checks for overlapping sessions in the same section and room conflicts across sections | Implemented; backend tests and institutional timetable rules verification pending |\n| 2026-12-02 | Replaced in-memory enrollment list filtering with actor-scoped database query and fetch joins | Implemented; backend tests and API compatibility verification pending |
 
 ## 6. Working rules
 
