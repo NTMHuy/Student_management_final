@@ -16,6 +16,9 @@ import {
   BookOpen,
   ClipboardList,
   ClipboardCheck,
+  CalendarDays,
+  Layers,
+  UserPlus,
   CalendarCheck,
   History,
   Settings,
@@ -98,6 +101,26 @@ export const navigationConfig: NavSection[] = [
         label: 'Quản lý tài khoản',
         href: '/users',
         icon: UserCog,
+      },
+      {
+        label: 'Tổ bộ môn',
+        href: '/department-groups',
+        icon: Layers,
+      },
+      {
+        label: 'Học kỳ',
+        href: '/semesters',
+        icon: CalendarDays,
+      },
+      {
+        label: 'Lớp học phần',
+        href: '/course-sections',
+        icon: BookOpen,
+      },
+      {
+        label: 'Đăng ký học phần',
+        href: '/enrollments',
+        icon: UserPlus,
       },
       {
         label: 'Phân công giảng dạy',

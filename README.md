@@ -28,6 +28,33 @@ The project is being transitioned from a K-12 school-management system into a un
 - Course sessions and attendance.
 - Grade components, attempts and final results.
 
+## 1b. Roadmap to a complete system (by role)
+
+Target behaviour (agreed with the project owner, 2026-12-03). Tick items as they are merged.
+
+### Admin
+- [ ] Manage faculties (khoa) incl. faculty head, and subject groups (tổ bộ môn) — UI + API.
+- [ ] Manage majors (ngành), students, subjects (with applicable majors), lecturers.
+- [ ] Manage lecturer accounts (create / lock / reset password).
+- [ ] Manage semesters, course sections (weights incl. attendance), course sessions — **UI missing today**.
+- [ ] Assign lecturers to course sections (eligibility: same faculty / group, ACTIVE, section not closed).
+- [ ] Enroll / withdraw / change status of students in any course section — **UI missing for admin today**.
+- [ ] Intervene in attendance and grades of any section as admin (same screens as lecturers, all sections visible).
+- [ ] Override exam bans; dashboard with university-wide statistics.
+
+### Lecturer
+- [ ] See only assigned sections; add students to an assigned section (eligible = ACTIVE, matching major, capacity left, section OPEN) and remove mistaken REGISTERED enrollments.
+- [ ] Take attendance for any session of an assigned section that has already started (no future sessions, not cancelled).
+- [ ] Enter process / midterm / final scores; see attendance score, exam-ban status and total; override an exam ban with a reason.
+- [ ] Dashboard limited to assigned sections.
+
+### System
+- [ ] Section lifecycle (DRAFT → OPEN → IN_PROGRESS → COMPLETED / CANCELLED) enforced and visible in UI.
+- [ ] Every action is authorised on the server (admin vs. assigned lecturer), never only hidden in the UI.
+- [ ] Vietnamese error messages for every 4xx; no raw 500 on foreign-key conflicts.
+- [ ] `npm run lint` and `npm run build` pass; backend `./mvnw test` passes (to be verified by the owner — Maven is not reachable from the authoring sandbox).
+- [ ] Manual test script (section 3) updated for the new screens.
+
 ## 2. Current progress
 
 ### 2.1 Implemented on the active branch
