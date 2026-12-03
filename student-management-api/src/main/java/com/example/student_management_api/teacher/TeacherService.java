@@ -3,9 +3,12 @@ package com.example.student_management_api.teacher;
 import com.example.student_management_api.auth.Actor;
 import com.example.student_management_api.common.Gender;
 import com.example.student_management_api.common.Text;
+import com.example.student_management_api.department.Department;
+import com.example.student_management_api.department.DepartmentRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,9 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class TeacherService {
 
     private final TeacherRepository teachers;
+    private final DepartmentRepository departments;
+    private final JdbcTemplate jdbc;
 
-    public TeacherService(TeacherRepository teachers) {
+    public TeacherService(TeacherRepository teachers, DepartmentRepository departments, JdbcTemplate jdbc) {
         this.teachers = teachers;
+        this.departments = departments;
+        this.jdbc = jdbc;
     }
 
     public List<TeacherResponse> list(String search, String department, String status, String degree) {
@@ -74,6 +81,35 @@ public class TeacherService {
         return teachers.findById(id).orElseThrow(() -> Text.notFound("Không tìm thấy giảng viên"));
     }
 
+    /**
+     * Không cho đổi khoa / ngừng công tác khi giảng viên còn là trưởng khoa hoặc còn được phân công
+     * giảng dạy học phần chưa kết thúc thuộc môn của khoa khác.
+     */
+    private void requireConsistentWithExistingRoles(Long teacherId, Department newDepartment,
+                                                    Teacher.Status newStatus) {
+        departments.findByHeadTeacherId(teacherId).ifPresent(headOf -> {
+            boolean leaving = !headOf.getId().equals(newDepartment.getId());
+            boolean inactive = newStatus != Teacher.Status.ACTIVE;
+            if (leaving || inactive) {
+                throw Text.conflict("Giảng viên đang là trưởng khoa " + headOf.getName()
+                        + ". Hãy chỉ định trưởng khoa khác trước khi đổi khoa hoặc ngừng công tác");
+            }
+        });
+        Integer foreign = jdbc.queryForObject("""
+                SELECT count(*)
+                FROM teaching_assignments ta
+                JOIN course_sections cs ON cs.id = ta.course_section_id
+                JOIN subjects s ON s.id = cs.subject_id
+                WHERE ta.teacher_id = ?
+                  AND cs.status NOT IN ('COMPLETED', 'CANCELLED')
+                  AND s.department_id IS DISTINCT FROM ?
+                """, Integer.class, teacherId, newDepartment.getId());
+        if (foreign != null && foreign > 0) {
+            throw Text.conflict("Giảng viên còn được phân công lớp học phần của khoa khác. "
+                    + "Hãy huỷ các phân công đó trước khi đổi khoa");
+        }
+    }
+
     private void apply(Teacher teacher, TeacherRequest r, Long selfId) {
         Gender gender = Text.parseEnum(Gender.class, r.gender(), "Giới tính không hợp lệ");
         if (gender != Gender.MALE && gender != Gender.FEMALE) {
@@ -94,12 +130,23 @@ public class TeacherService {
             teacher.setStatus(status);
         }
 
+        // Giao diện gửi tên khoa chọn từ /api/departments; chuẩn hoá về departments.id.
+        Department department = departments.findFirstByNameIgnoreCase(r.department().trim())
+                .orElseThrow(() -> Text.badRequest("Khoa không tồn tại. Vui lòng chọn khoa trong danh sách"));
+        if (department.getStatus() != Department.Status.ACTIVE) {
+            throw Text.badRequest("Không thể gán giảng viên vào khoa đã ngừng hoạt động");
+        }
+        if (selfId != null) {
+            requireConsistentWithExistingRoles(selfId, department, teacher.getStatus());
+        }
+
         teacher.setFullName(r.fullName().trim());
         teacher.setGender(gender);
         teacher.setDateOfBirth(r.dateOfBirth());
         teacher.setEmail(email);
         teacher.setPhone(Text.blankToNull(r.phone()));
-        teacher.setDepartment(r.department().trim());
+        teacher.setDepartment(department.getName());
+        teacher.setDepartmentId(department.getId());
         teacher.setDegree(Text.blankToNull(r.degree()));
         teacher.setTitleRole(Text.blankToNull(r.titleRole()));
         teacher.setSubjectTaught(Text.blankToNull(r.subjectTaught()));

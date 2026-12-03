@@ -19,6 +19,9 @@ public class Department {
     private String description;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
     private Status status = Status.ACTIVE;
+    /** Trưởng khoa: giảng viên thuộc chính khoa này (kiểm tra ở DepartmentService). */
+    @Column(name = "head_teacher_id")
+    private Long headTeacherId;
     @CreationTimestamp @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
     @UpdateTimestamp @Column(name = "updated_at", nullable = false)
@@ -30,6 +33,8 @@ public class Department {
     public void setName(String v){name=v;}
     public String getDescription(){return description;}
     public void setDescription(String v){description=v;}
+    public Long getHeadTeacherId(){return headTeacherId;}
+    public void setHeadTeacherId(Long v){headTeacherId=v;}
     public Status getStatus(){return status;}
     public void setStatus(Status v){status=v;}
 }

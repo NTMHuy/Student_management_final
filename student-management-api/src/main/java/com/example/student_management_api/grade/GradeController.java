@@ -90,7 +90,7 @@ public class GradeController {
             row.processWeight(), row.midtermWeight(), row.finalWeight(),
             row.processAverage(), row.midtermScore(), row.finalScore(), row.totalScore()
         )).toList();
-
+        return rows;
     }
 
     @PutMapping("/batch")

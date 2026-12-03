@@ -46,6 +46,10 @@ public class Teacher {
     @Column(nullable = false, length = 100)
     private String department;
 
+    /** Khoa chuẩn hoá (departments.id); cột {@code department} giữ tên khoa để tương thích giao diện cũ. */
+    @Column(name = "department_id")
+    private Long departmentId;
+
     @Column(length = 50)
     private String degree;
 
@@ -92,6 +96,9 @@ public class Teacher {
 
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }
+
+    public Long getDepartmentId() { return departmentId; }
+    public void setDepartmentId(Long departmentId) { this.departmentId = departmentId; }
 
     public String getDegree() { return degree; }
     public void setDegree(String degree) { this.degree = degree; }

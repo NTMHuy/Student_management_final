@@ -2,6 +2,8 @@ package com.example.student_management_api.department;
 
 import com.example.student_management_api.auth.Actor;
 import com.example.student_management_api.common.Text;
+import com.example.student_management_api.teacher.Teacher;
+import com.example.student_management_api.teacher.TeacherRepository;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,30 +12,35 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class DepartmentService {
     private final DepartmentRepository departments;
-    public DepartmentService(DepartmentRepository departments) { this.departments = departments; }
+    private final TeacherRepository teachers;
+
+    public DepartmentService(DepartmentRepository departments, TeacherRepository teachers) {
+        this.departments = departments;
+        this.teachers = teachers;
+    }
 
     public List<DepartmentResponse> list(String search) {
         String q = Text.normalizeQuery(search);
         return departments.findAll().stream()
             .filter(d -> q.isEmpty() || Text.containsIgnoreCase(d.getDepartmentCode(), q)
                 || Text.containsIgnoreCase(d.getName(), q))
-            .map(DepartmentResponse::from).toList();
+            .map(this::toResponse).toList();
     }
-    public DepartmentResponse get(Long id) { return DepartmentResponse.from(find(id)); }
+    public DepartmentResponse get(Long id) { return toResponse(find(id)); }
 
     @Transactional
     public DepartmentResponse create(Actor actor, DepartmentRequest request) {
         actor.requireAdmin();
         Department d = new Department();
         apply(d, request, null);
-        return DepartmentResponse.from(departments.saveAndFlush(d));
+        return toResponse(departments.saveAndFlush(d));
     }
     @Transactional
     public DepartmentResponse update(Actor actor, Long id, DepartmentRequest request) {
         actor.requireAdmin();
         Department d = find(id);
         apply(d, request, id);
-        return DepartmentResponse.from(d);
+        return toResponse(d);
     }
     @Transactional
     public void delete(Actor actor, Long id) {
@@ -54,5 +61,37 @@ public class DepartmentService {
         d.setName(r.name().trim());
         d.setDescription(Text.blankToNull(r.description()));
         if (status != null) d.setStatus(status);
+        // headTeacherId vắng mặt = giữ nguyên trưởng khoa hiện tại (giao diện cũ chưa gửi trường này).
+        if (r.headTeacherId() != null) d.setHeadTeacherId(resolveHead(r.headTeacherId(), selfId));
+    }
+
+    /**
+     * Trưởng khoa phải là giảng viên đang công tác (ACTIVE) và thuộc chính khoa này.
+     * Khi tạo khoa mới chưa có giảng viên nào thuộc khoa, nên chỉ chỉ định được khi cập nhật.
+     */
+    private Long resolveHead(Long headTeacherId, Long selfId) {
+        if (selfId == null) {
+            throw Text.badRequest("Hãy tạo khoa và gán giảng viên vào khoa trước, rồi mới chọn trưởng khoa");
+        }
+        Teacher head = teachers.findById(headTeacherId)
+            .orElseThrow(() -> Text.badRequest("Giảng viên được chọn làm trưởng khoa không tồn tại"));
+        if (head.getStatus() != Teacher.Status.ACTIVE) {
+            throw Text.badRequest("Trưởng khoa phải là giảng viên đang công tác");
+        }
+        if (!selfId.equals(head.getDepartmentId())) {
+            throw Text.badRequest("Trưởng khoa phải là giảng viên thuộc chính khoa này");
+        }
+        departments.findByHeadTeacherId(headTeacherId).ifPresent(other -> {
+            if (!other.getId().equals(selfId)) {
+                throw Text.conflict("Giảng viên đang là trưởng khoa " + other.getName());
+            }
+        });
+        return headTeacherId;
+    }
+
+    private DepartmentResponse toResponse(Department d) {
+        String headName = d.getHeadTeacherId() == null ? null
+            : teachers.findById(d.getHeadTeacherId()).map(Teacher::getFullName).orElse(null);
+        return DepartmentResponse.from(d, headName);
     }
 }

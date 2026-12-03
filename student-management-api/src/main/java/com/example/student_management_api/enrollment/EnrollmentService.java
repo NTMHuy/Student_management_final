@@ -172,6 +172,11 @@ public class EnrollmentService {
                 && next != Enrollment.Status.WITHDRAWN) {
             throw Text.conflict("Không thể khôi phục đăng ký đã rút; hãy tạo đăng ký mới theo quy trình");
         }
+        boolean wasFinal = enrollment.getStatus() == Enrollment.Status.COMPLETED
+                || enrollment.getStatus() == Enrollment.Status.FAILED;
+        if (wasFinal && CAPACITY_STATUSES.contains(next)) {
+            throw Text.conflict("Không thể mở lại đăng ký đã có kết quả cuối kỳ (hoàn thành/không đạt)");
+        }
         if (next == Enrollment.Status.WITHDRAWN) enrollment.setWithdrawnAt(Instant.now());
         else enrollment.setWithdrawnAt(null);
         enrollment.setStatus(next);

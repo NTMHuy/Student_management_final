@@ -99,6 +99,8 @@ public class TeachingAssignmentController {
                     "Cần chọn giáo viên và lớp học phần");
         }
 
+        requireEligible(request.teacherId(), request.courseSectionId());
+
         try {
             jdbc.update("""
                     INSERT INTO teaching_assignments (teacher_id, course_section_id)
@@ -124,6 +126,42 @@ public class TeachingAssignmentController {
         if (deleted == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "Không tìm thấy phân công giảng dạy");
+        }
+    }
+
+    /**
+     * Giảng viên chỉ được dạy môn thuộc khoa của mình, phải đang công tác,
+     * và học phần chưa kết thúc hoặc bị huỷ.
+     */
+    private void requireEligible(Long teacherId, Long courseSectionId) {
+        List<java.util.Map<String, Object>> teacher = jdbc.queryForList(
+                "SELECT status, department_id FROM teachers WHERE id = ?", teacherId);
+        if (teacher.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giảng viên không tồn tại");
+        }
+        List<java.util.Map<String, Object>> section = jdbc.queryForList("""
+                SELECT cs.status, s.department_id, s.name AS subject_name
+                FROM course_sections cs JOIN subjects s ON s.id = cs.subject_id
+                WHERE cs.id = ?
+                """, courseSectionId);
+        if (section.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lớp học phần không tồn tại");
+        }
+        if (!"ACTIVE".equals(teacher.get(0).get("status"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Chỉ phân công được giảng viên đang công tác");
+        }
+        Object sectionStatus = section.get(0).get("status");
+        if ("COMPLETED".equals(sectionStatus) || "CANCELLED".equals(sectionStatus)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Không thể phân công cho lớp học phần đã kết thúc hoặc bị huỷ");
+        }
+        Object teacherDept = teacher.get(0).get("department_id");
+        Object subjectDept = section.get(0).get("department_id");
+        if (teacherDept == null || subjectDept == null
+                || ((Number) teacherDept).longValue() != ((Number) subjectDept).longValue()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Giảng viên không thuộc khoa phụ trách môn " + section.get(0).get("subject_name"));
         }
     }
 
