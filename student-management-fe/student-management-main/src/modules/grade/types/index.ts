@@ -1,4 +1,5 @@
 export type GradeComponent = 'PROCESS' | 'MIDTERM' | 'FINAL';
 export interface GradeScore { id:number|null; componentType:GradeComponent; attemptNumber:number; score:number|null; note:string|null }
-export interface StudentGradeRecord { id:string; enrollmentId:number; studentId:number; studentCode:string; fullName:string; scores:GradeScore[]; processAverage:number|null; midtermScore:number|null; finalScore:number|null; totalScore:number|null }
+export interface StudentGradeRecord { id:string; enrollmentId:number; studentId:number; studentCode:string; fullName:string; scores:GradeScore[]; processAverage:number|null; midtermScore:number|null; finalScore:number|null; totalScore:number|null; processWeight:number; midtermWeight:number; finalWeight:number; attendanceWeight:number; attendanceScore:number|null; examBanned:boolean; examBanOverride:boolean|null; examBanOverrideNote:string|null }
 export interface GradeFiltersState { courseSectionId:string }
+export type ExamBanChoice = 'BAN' | 'ALLOW' | 'AUTO';

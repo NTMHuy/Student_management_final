@@ -185,8 +185,26 @@ public class EnrollmentService {
 
     @Transactional
     public void delete(Actor actor, Long id) {
-        actor.requireAdmin();
-        enrollments.delete(find(id));
+        Enrollment enrollment = find(id);
+        if (!actor.isAdmin()) {
+            // Giảng viên chỉ gỡ được đăng ký nhầm trong lớp mình phụ trách: còn ở trạng thái "đã đăng ký"
+            // và chưa có điểm danh hoặc điểm số. Muốn rút sinh viên đã học thì nhờ quản trị viên.
+            requireSectionAccess(actor, enrollment.getCourseSection().getId());
+            if (enrollment.getStatus() != Enrollment.Status.REGISTERED) {
+                throw Text.conflict("Chỉ gỡ được sinh viên ở trạng thái đã đăng ký. Hãy liên hệ quản trị viên");
+            }
+        }
+        Integer used = jdbc.queryForObject("""
+            SELECT (SELECT count(*) FROM university_attendance_records WHERE enrollment_id = ?)
+                 + (SELECT count(*) FROM university_grade_records WHERE enrollment_id = ?)
+            """, Integer.class, id, id);
+        if (used != null && used > 0) {
+            throw Text.conflict("Sinh viên đã có dữ liệu điểm danh hoặc điểm số trong lớp này, không thể xoá đăng ký. "
+                + "Hãy chuyển trạng thái sang \"Đã rút\"");
+        }
+        // Kết quả tổng hợp (nếu có) chỉ chứa giá trị tính tự động, xoá cùng đăng ký.
+        jdbc.update("DELETE FROM university_grade_results WHERE enrollment_id = ?", id);
+        enrollments.delete(enrollment);
         enrollments.flush();
     }
 

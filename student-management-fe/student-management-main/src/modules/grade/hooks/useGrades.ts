@@ -1,5 +1,5 @@
 import { useState,useEffect,useCallback } from "react";
-import { GradeComponent,GradeFiltersState,GradeScore,StudentGradeRecord } from "../types";
+import { ExamBanChoice,GradeComponent,GradeFiltersState,GradeScore,StudentGradeRecord } from "../types";
 import { gradeService } from "../services/grade.service";
 import { useTeachingOptions } from "@/modules/teaching/hooks/useTeachingOptions";
 export const useGrades=()=>{
@@ -35,8 +35,9 @@ export const useGrades=()=>{
   setIsDirty(true);setRecords(prev=>prev.map(r=>r.enrollmentId!==enrollmentId?r:{...r,scores:[...r.scores,{id:null,componentType:"PROCESS" as const,attemptNumber:Math.max(0,...r.scores.filter(s=>s.componentType==="PROCESS").map(s=>s.attemptNumber))+1,score:null,note:null}]}));
  };
  const saveGrades=async()=>{setIsSaving(true);try{await gradeService.saveAllGrades(filters,records);setIsDirty(false);await fetchRecords()}finally{setIsSaving(false)}};
+ const overrideExamBan=async(enrollmentId:number,choice:ExamBanChoice,note:string)=>{await gradeService.overrideExamBan(enrollmentId,choice,note);await fetchRecords()};
  const completedCount=records.filter(r=>r.totalScore!==null).length;
  const valid=records.map(r=>r.totalScore).filter((n):n is number=>n!==null);
  const classAverage=valid.length?(valid.reduce((a,b)=>a+b,0)/valid.length).toFixed(2):"--";
- return {sectionOptions,optionsLoading,optionsError,records,isLoading,isSaving,isDirty,error,filters,setFilters,updateScore,addProcessAttempt,saveGrades,refresh:fetchRecords,totalStudents:records.length,completedCount,classAverage};
+ return {sectionOptions,optionsLoading,optionsError,records,isLoading,isSaving,isDirty,error,filters,setFilters,updateScore,addProcessAttempt,saveGrades,overrideExamBan,refresh:fetchRecords,totalStudents:records.length,completedCount,classAverage};
 };

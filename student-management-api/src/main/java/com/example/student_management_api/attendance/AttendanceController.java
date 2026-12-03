@@ -241,6 +241,13 @@ public class AttendanceController {
     }
 
     private void save(Actor actor, Long sessionId, Long enrollmentId, String status, String note) {
+        Integer notStarted = jdbc.queryForObject(
+            "SELECT count(*) FROM course_sessions WHERE id = ? AND session_date > ?",
+            Integer.class, sessionId, LocalDate.now(SCHOOL_ZONE));
+        if (notStarted != null && notStarted > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Buổi học chưa diễn ra nên chưa thể điểm danh");
+        }
         Integer valid = jdbc.queryForObject("""
             SELECT count(*) FROM course_sessions cs
             JOIN enrollments e ON e.course_section_id = cs.course_section_id
