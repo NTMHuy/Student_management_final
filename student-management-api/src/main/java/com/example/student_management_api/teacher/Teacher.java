@@ -50,6 +50,10 @@ public class Teacher {
     @Column(name = "department_id")
     private Long departmentId;
 
+    /** Tổ bộ môn (department_groups.id); phải cùng khoa với departmentId. */
+    @Column(name = "group_id")
+    private Long groupId;
+
     @Column(length = 50)
     private String degree;
 
@@ -96,6 +100,9 @@ public class Teacher {
 
     public String getDepartment() { return department; }
     public void setDepartment(String department) { this.department = department; }
+
+    public Long getGroupId() { return groupId; }
+    public void setGroupId(Long groupId) { this.groupId = groupId; }
 
     public Long getDepartmentId() { return departmentId; }
     public void setDepartmentId(Long departmentId) { this.departmentId = departmentId; }

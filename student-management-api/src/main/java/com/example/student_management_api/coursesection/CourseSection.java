@@ -32,6 +32,8 @@ public class CourseSection {
     private BigDecimal midtermWeight;
     @Column(name = "final_weight", nullable = false, precision = 5, scale = 2)
     private BigDecimal finalWeight;
+    @Column(name = "attendance_weight", nullable = false, precision = 5, scale = 2)
+    private BigDecimal attendanceWeight = BigDecimal.ZERO;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 20)
     private Status status = Status.DRAFT;
     @CreationTimestamp @Column(name = "created_at", nullable = false, updatable = false)
@@ -55,6 +57,8 @@ public class CourseSection {
     public void setMidtermWeight(BigDecimal v){midtermWeight=v;}
     public BigDecimal getFinalWeight(){return finalWeight;}
     public void setFinalWeight(BigDecimal v){finalWeight=v;}
+    public BigDecimal getAttendanceWeight(){return attendanceWeight;}
+    public void setAttendanceWeight(BigDecimal v){attendanceWeight=v;}
     public Status getStatus(){return status;}
     public void setStatus(Status v){status=v;}
 }

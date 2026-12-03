@@ -44,6 +44,20 @@ The following code changes have been committed to `feature/university-student-ma
 - [x] Reject attendance records for cancelled course sessions.
 - [x] Return a clear conflict when a student tries to register again after withdrawing from the same course section.
 
+### 2.1b Lecturer / faculty / attendance rules (implemented, not yet verified by a Maven build)
+
+- [x] V9/V10 migrations (verified on a clean PostgreSQL 16 database, V1–V10).
+- [x] Faculty head (`departments.head_teacher_id`): must be an ACTIVE lecturer of that faculty; one faculty per lecturer.
+- [x] Subject groups (`department_groups`, API `/api/department-groups`): lecturers and subjects belong to at most one group of their own faculty.
+- [x] Teaching assignment eligibility: lecturer ACTIVE, same faculty as the subject, same group when the subject has one, section not COMPLETED/CANCELLED.
+- [x] Attendance score and exam ban (`GradeCalculator`):
+  - attendance score = 10 × (1 − (unexcused + 0.5 × late) / held sessions); excused absences are not penalised;
+  - held sessions = non-cancelled sessions dated today or earlier (Asia/Ho_Chi_Minh);
+  - automatic exam ban when ≥ 5 sessions were held and (excused + unexcused) > 20% of them; lecturer override via `PUT /api/grades/exam-ban` (reason required);
+  - banned students cannot receive a FINAL score and have no total score;
+  - default section weights: attendance 10, process 20, midterm 20, final 50 (`attendanceWeight` on course sections; old sections keep 0).
+- [ ] Frontend for: faculty head, subject groups, attendance weight, attendance score / exam-ban override in the gradebook.
+
 ### 2.2 Audit findings — discovered, not yet fully resolved
 
 The following findings were confirmed by source review and the attendance screenshot. Keep them visible until the corresponding end-to-end verification passes.

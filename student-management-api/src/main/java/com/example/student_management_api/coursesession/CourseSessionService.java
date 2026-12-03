@@ -4,6 +4,7 @@ import com.example.student_management_api.auth.Actor;
 import com.example.student_management_api.common.Text;
 import com.example.student_management_api.coursesection.CourseSection;
 import com.example.student_management_api.coursesection.CourseSectionRepository;
+import com.example.student_management_api.grade.GradeCalculator;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -15,11 +16,14 @@ public class CourseSessionService {
     private final CourseSessionRepository sessions;
     private final CourseSectionRepository sections;
     private final JdbcTemplate jdbc;
+    private final GradeCalculator calculator;
 
-    public CourseSessionService(CourseSessionRepository sessions, CourseSectionRepository sections, JdbcTemplate jdbc) {
+    public CourseSessionService(CourseSessionRepository sessions, CourseSectionRepository sections,
+                                JdbcTemplate jdbc, GradeCalculator calculator) {
         this.sessions = sessions;
         this.sections = sections;
         this.jdbc = jdbc;
+        this.calculator = calculator;
     }
 
     public List<CourseSessionResponse> list(Actor actor, Long courseSectionId) {
@@ -69,22 +73,33 @@ public class CourseSessionService {
         actor.requireAdmin();
         CourseSession session = new CourseSession();
         apply(session, request);
-        return CourseSessionResponse.from(sessions.saveAndFlush(session));
+        CourseSession saved = sessions.saveAndFlush(session);
+        calculator.recalculateSection(saved.getCourseSection().getId());
+        return CourseSessionResponse.from(saved);
     }
 
     @Transactional
     public CourseSessionResponse update(Actor actor, Long id, CourseSessionRequest request) {
         actor.requireAdmin();
         CourseSession session = find(id);
+        Long oldSectionId = session.getCourseSection().getId();
         apply(session, request);
+        sessions.flush();
+        calculator.recalculateSection(session.getCourseSection().getId());
+        if (!oldSectionId.equals(session.getCourseSection().getId())) {
+            calculator.recalculateSection(oldSectionId);
+        }
         return CourseSessionResponse.from(session);
     }
 
     @Transactional
     public void delete(Actor actor, Long id) {
         actor.requireAdmin();
-        sessions.delete(find(id));
+        CourseSession session = find(id);
+        Long sectionId = session.getCourseSection().getId();
+        sessions.delete(session);
         sessions.flush();
+        calculator.recalculateSection(sectionId);
     }
 
     private CourseSession find(Long id) {

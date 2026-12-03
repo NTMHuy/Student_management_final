@@ -97,6 +97,11 @@ public class SubjectService {
         Subject.Status status = Text.parseEnum(Subject.Status.class, request.status(), "Trạng thái môn học không hợp lệ");
         subject.setSubjectCode(code);
         subject.setName(request.name().trim());
+        // Đổi khoa thì môn học rời tổ bộ môn cũ (tổ phải cùng khoa với môn).
+        if (subject.getDepartment() != null
+                && !subject.getDepartment().getId().equals(department.getId())) {
+            subject.setGroupId(null);
+        }
         subject.setDepartment(department);
         subject.setMajors(new HashSet<>(selected));
         subject.setCredits(request.credits());

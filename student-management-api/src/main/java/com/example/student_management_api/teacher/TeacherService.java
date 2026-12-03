@@ -95,6 +95,21 @@ public class TeacherService {
                         + ". Hãy chỉ định trưởng khoa khác trước khi đổi khoa hoặc ngừng công tác");
             }
         });
+        Integer inGroup = jdbc.queryForObject("""
+                SELECT count(*)
+                FROM teaching_assignments ta
+                JOIN course_sections cs ON cs.id = ta.course_section_id
+                JOIN subjects s ON s.id = cs.subject_id
+                JOIN teachers t ON t.id = ta.teacher_id
+                WHERE ta.teacher_id = ?
+                  AND cs.status NOT IN ('COMPLETED', 'CANCELLED')
+                  AND s.group_id IS NOT NULL AND s.group_id = t.group_id
+                  AND (? <> t.department_id OR ? <> 'ACTIVE')
+                """, Integer.class, teacherId, newDepartment.getId(), newStatus.name());
+        if (inGroup != null && inGroup > 0) {
+            throw Text.conflict("Giảng viên còn được phân công học phần thuộc môn của tổ bộ môn. "
+                    + "Hãy huỷ các phân công đó trước khi đổi khoa hoặc ngừng công tác");
+        }
         Integer foreign = jdbc.queryForObject("""
                 SELECT count(*)
                 FROM teaching_assignments ta
@@ -145,6 +160,14 @@ public class TeacherService {
         teacher.setDateOfBirth(r.dateOfBirth());
         teacher.setEmail(email);
         teacher.setPhone(Text.blankToNull(r.phone()));
+        // Đổi khoa hoặc ngừng công tác thì rời tổ bộ môn (tổ phải cùng khoa với giảng viên).
+        if (teacher.getGroupId() != null
+                && (!department.getId().equals(teacher.getDepartmentId())
+                    || teacher.getStatus() != Teacher.Status.ACTIVE)) {
+            jdbc.update("UPDATE department_groups SET head_teacher_id = NULL WHERE head_teacher_id = ?",
+                    teacher.getId());
+            teacher.setGroupId(null);
+        }
         teacher.setDepartment(department.getName());
         teacher.setDepartmentId(department.getId());
         teacher.setDegree(Text.blankToNull(r.degree()));

@@ -23,10 +23,12 @@ import org.springframework.web.server.ResponseStatusException;
 public class GradeController {
     private final JdbcTemplate jdbc;
     private final ActorResolver actors;
+    private final GradeCalculator calculator;
 
-    public GradeController(JdbcTemplate jdbc, ActorResolver actors) {
+    public GradeController(JdbcTemplate jdbc, ActorResolver actors, GradeCalculator calculator) {
         this.jdbc = jdbc;
         this.actors = actors;
+        this.calculator = calculator;
     }
 
     public record ScoreValue(Long id, String componentType, Integer attemptNumber,
@@ -35,7 +37,10 @@ public class GradeController {
             String fullName, String sectionCode, String subjectName,
             List<ScoreValue> scores, BigDecimal processWeight, BigDecimal midtermWeight,
             BigDecimal finalWeight, BigDecimal processAverage, BigDecimal midtermScore,
-            BigDecimal finalScore, BigDecimal totalScore) {}
+            BigDecimal finalScore, BigDecimal totalScore,
+            BigDecimal attendanceWeight, BigDecimal attendanceScore, boolean examBanned,
+            Boolean examBanOverride, String examBanOverrideNote) {}
+    public record ExamBanRequest(Long enrollmentId, Boolean banned, String note) {}
     public record BatchEntry(Long enrollmentId, String componentType, Integer attemptNumber,
                              BigDecimal score, String note) {}
     public record BatchRequest(Long courseSectionId, List<BatchEntry> entries) {}
@@ -48,8 +53,10 @@ public class GradeController {
         List<GradeRow> baseRows = jdbc.query("""
             SELECT e.id enrollment_id, s.id student_id, s.student_code, s.full_name,
                    cs.section_code, sub.name subject_name,
-                   cs.process_weight, cs.midterm_weight, cs.final_weight,
-                   r.process_average, r.midterm_score, r.final_score, r.total_score
+                   cs.process_weight, cs.midterm_weight, cs.final_weight, cs.attendance_weight,
+                   r.process_average, r.midterm_score, r.final_score, r.total_score,
+                   r.attendance_score, COALESCE(r.exam_banned, FALSE) AS exam_banned,
+                   r.exam_ban_override, r.exam_ban_override_note
             FROM enrollments e
             JOIN students s ON s.id=e.student_id
             JOIN course_sections cs ON cs.id=e.course_section_id
@@ -64,7 +71,10 @@ public class GradeController {
                 List.of(), rs.getBigDecimal("process_weight"), rs.getBigDecimal("midterm_weight"),
                 rs.getBigDecimal("final_weight"), rs.getBigDecimal("process_average"),
                 rs.getBigDecimal("midterm_score"), rs.getBigDecimal("final_score"),
-                rs.getBigDecimal("total_score")), courseSectionId);
+                rs.getBigDecimal("total_score"), rs.getBigDecimal("attendance_weight"),
+                rs.getBigDecimal("attendance_score"), rs.getBoolean("exam_banned"),
+                (Boolean) rs.getObject("exam_ban_override"), rs.getString("exam_ban_override_note")),
+            courseSectionId);
 
         if (baseRows.isEmpty()) return baseRows;
         List<Long> enrollmentIds = baseRows.stream().map(GradeRow::enrollmentId).toList();
@@ -88,7 +98,9 @@ public class GradeController {
             row.sectionCode(), row.subjectName(),
             scoresByEnrollment.getOrDefault(row.enrollmentId(), List.of()),
             row.processWeight(), row.midtermWeight(), row.finalWeight(),
-            row.processAverage(), row.midtermScore(), row.finalScore(), row.totalScore()
+            row.processAverage(), row.midtermScore(), row.finalScore(), row.totalScore(),
+            row.attendanceWeight(), row.attendanceScore(), row.examBanned(),
+            row.examBanOverride(), row.examBanOverrideNote()
         )).toList();
         return rows;
     }
@@ -135,6 +147,16 @@ public class GradeController {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Sinh viên không thuộc lớp học phần hoặc đăng ký không còn hiệu lực");
             }
+            if (entry.score() != null && "FINAL".equals(entry.componentType())) {
+                calculator.recalculate(entry.enrollmentId());
+                Boolean banned = jdbc.queryForObject(
+                    "SELECT exam_banned FROM university_grade_results WHERE enrollment_id=?",
+                    Boolean.class, entry.enrollmentId());
+                if (Boolean.TRUE.equals(banned)) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Sinh viên bị cấm thi do vắng quá số buổi cho phép; không thể nhập điểm cuối kỳ");
+                }
+            }
             if (entry.score() == null) {
                 jdbc.update("""
                     DELETE FROM university_grade_records
@@ -154,40 +176,40 @@ public class GradeController {
                       recorded_by=EXCLUDED.recorded_by,updated_at=now()
                     """, entry.enrollmentId(), entry.componentType(), entry.attemptNumber(),
                     score, entry.note()==null||entry.note().isBlank()?null:entry.note().trim(), actor.userId());
-                jdbc.update("""
-                    INSERT INTO university_grade_results
-                      (enrollment_id,process_weight_snapshot,midterm_weight_snapshot,final_weight_snapshot)
-                    SELECT e.id,cs.process_weight,cs.midterm_weight,cs.final_weight
-                    FROM enrollments e JOIN course_sections cs ON cs.id=e.course_section_id
-                    WHERE e.id=? ON CONFLICT (enrollment_id) DO NOTHING
-                    """, entry.enrollmentId());
             }
-            recalculate(entry.enrollmentId());
+            calculator.recalculate(entry.enrollmentId());
         }
     }
 
-    private void recalculate(Long enrollmentId) {
+    /** Giảng viên được phân công (hoặc quản trị viên) ghi đè quyết định cấm thi; banned = null để trả về tự động. */
+    @PutMapping("/exam-ban")
+    @Transactional
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void overrideExamBan(@AuthenticationPrincipal Jwt jwt, @RequestBody ExamBanRequest body) {
+        Actor actor = actors.from(jwt);
+        if (body == null || body.enrollmentId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Thiếu thông tin đăng ký học phần");
+        }
+        List<Long> sections = jdbc.queryForList(
+            "SELECT course_section_id FROM enrollments WHERE id=? AND status IN ('REGISTERED','ACTIVE')",
+            Long.class, body.enrollmentId());
+        if (sections.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "Đăng ký học phần không tồn tại hoặc không còn hiệu lực");
+        }
+        requireSectionAccess(actor, sections.get(0));
+        String note = body.note() == null ? "" : body.note().trim();
+        if (body.banned() != null && note.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vui lòng nhập lý do khi ghi đè cấm thi");
+        }
+        calculator.recalculate(body.enrollmentId());
         jdbc.update("""
-            UPDATE university_grade_results r SET
-              process_average=(SELECT round(avg(score),2) FROM university_grade_records
-                               WHERE enrollment_id=? AND component_type='PROCESS'),
-              midterm_score=(SELECT score FROM university_grade_records
-                             WHERE enrollment_id=? AND component_type='MIDTERM' AND attempt_number=1),
-              final_score=(SELECT score FROM university_grade_records
-                           WHERE enrollment_id=? AND component_type='FINAL' AND attempt_number=1),
-              calculated_at=now(),updated_at=now()
-            WHERE r.enrollment_id=?
-            """, enrollmentId,enrollmentId,enrollmentId,enrollmentId);
-        jdbc.update("""
-            UPDATE university_grade_results SET total_score=CASE
-              WHEN process_average IS NOT NULL AND midterm_score IS NOT NULL AND final_score IS NOT NULL
-              THEN round((process_average*process_weight_snapshot
-                        +midterm_score*midterm_weight_snapshot
-                        +final_score*final_weight_snapshot)/100,2)
-              ELSE NULL END,
-              updated_at=now()
+            UPDATE university_grade_results
+            SET exam_ban_override=?, exam_ban_override_note=?, exam_ban_override_by=?, updated_at=now()
             WHERE enrollment_id=?
-            """, enrollmentId);
+            """, body.banned(), body.banned() == null ? null : note,
+            body.banned() == null ? null : actor.userId(), body.enrollmentId());
+        calculator.recalculate(body.enrollmentId());
     }
 
     private void validateComponent(String type, Integer attempt) {

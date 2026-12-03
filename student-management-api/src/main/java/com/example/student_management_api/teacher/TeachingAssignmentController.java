@@ -135,12 +135,12 @@ public class TeachingAssignmentController {
      */
     private void requireEligible(Long teacherId, Long courseSectionId) {
         List<java.util.Map<String, Object>> teacher = jdbc.queryForList(
-                "SELECT status, department_id FROM teachers WHERE id = ?", teacherId);
+                "SELECT status, department_id, group_id FROM teachers WHERE id = ?", teacherId);
         if (teacher.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giảng viên không tồn tại");
         }
         List<java.util.Map<String, Object>> section = jdbc.queryForList("""
-                SELECT cs.status, s.department_id, s.name AS subject_name
+                SELECT cs.status, s.department_id, s.group_id, s.name AS subject_name
                 FROM course_sections cs JOIN subjects s ON s.id = cs.subject_id
                 WHERE cs.id = ?
                 """, courseSectionId);
@@ -162,6 +162,16 @@ public class TeachingAssignmentController {
                 || ((Number) teacherDept).longValue() != ((Number) subjectDept).longValue()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Giảng viên không thuộc khoa phụ trách môn " + section.get(0).get("subject_name"));
+        }
+        // Môn đã giao cho một tổ bộ môn thì chỉ giảng viên của tổ đó được dạy.
+        Object subjectGroup = section.get(0).get("group_id");
+        Object teacherGroup = teacher.get(0).get("group_id");
+        if (subjectGroup != null
+                && (teacherGroup == null
+                    || ((Number) teacherGroup).longValue() != ((Number) subjectGroup).longValue())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Môn " + section.get(0).get("subject_name")
+                    + " thuộc tổ bộ môn khác; giảng viên không thuộc tổ phụ trách môn này");
         }
     }
 

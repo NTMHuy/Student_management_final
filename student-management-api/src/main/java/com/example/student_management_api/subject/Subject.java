@@ -27,6 +27,9 @@ public class Subject {
         joinColumns = @JoinColumn(name = "subject_id"),
         inverseJoinColumns = @JoinColumn(name = "major_id"))
     private Set<Major> majors = new LinkedHashSet<>();
+    /** Tổ bộ môn phụ trách (department_groups.id); phải cùng khoa với môn học. */
+    @Column(name = "group_id")
+    private Long groupId;
     @Column(name = "credits")
     private Short credits;
     @Column(columnDefinition = "TEXT")
@@ -46,6 +49,8 @@ public class Subject {
     public void setDepartment(Department v) { department = v; }
     public Set<Major> getMajors() { return majors; }
     public void setMajors(Set<Major> v) { majors = v == null ? new LinkedHashSet<>() : new LinkedHashSet<>(v); }
+    public Long getGroupId() { return groupId; }
+    public void setGroupId(Long v) { groupId = v; }
     public Short getCredits() { return credits; }
     public void setCredits(Short v) { credits = v; }
     public String getDescription() { return description; }

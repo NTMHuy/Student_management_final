@@ -47,14 +47,19 @@ public class CourseSectionService {
         sections.findBySemesterIdAndSectionCode(r.semesterId(),code).ifPresent(existing->{
             if(!existing.getId().equals(selfId))throw Text.conflict("Mã lớp học phần đã tồn tại trong học kỳ");
         });
-        BigDecimal sum=r.processWeight().add(r.midtermWeight()).add(r.finalWeight());
-        if(sum.compareTo(new BigDecimal("100.00"))!=0)throw Text.badRequest("Tổng trọng số điểm phải bằng 100%");
+        // Mới tạo: chuyên cần mặc định 10%; khi sửa mà không gửi thì giữ nguyên giá trị hiện tại.
+        BigDecimal attendance=r.attendanceWeight()!=null?r.attendanceWeight()
+            :(selfId==null?new BigDecimal("10.00"):c.getAttendanceWeight());
+        BigDecimal sum=r.processWeight().add(r.midtermWeight()).add(r.finalWeight()).add(attendance);
+        if(sum.compareTo(new BigDecimal("100.00"))!=0)throw Text.badRequest(
+            "Tổng trọng số (chuyên cần + quá trình + giữa kỳ + cuối kỳ) phải bằng 100%. "
+            +"Gợi ý: chuyên cần 10, quá trình 20, giữa kỳ 20, cuối kỳ 50");
         Subject subject=subjects.findById(r.subjectId()).orElseThrow(()->Text.badRequest("Môn học không tồn tại"));
         Semester semester=semesters.findById(r.semesterId()).orElseThrow(()->Text.badRequest("Học kỳ không tồn tại"));
         CourseSection.Status status=Text.parseEnum(CourseSection.Status.class,r.status(),"Trạng thái lớp học phần không hợp lệ");
         c.setSubject(subject);c.setSemester(semester);c.setSectionCode(code);
         c.setSectionName(Text.blankToNull(r.sectionName()));c.setCapacity(r.capacity());
-        c.setProcessWeight(r.processWeight());c.setMidtermWeight(r.midtermWeight());c.setFinalWeight(r.finalWeight());
+        c.setAttendanceWeight(attendance);c.setProcessWeight(r.processWeight());c.setMidtermWeight(r.midtermWeight());c.setFinalWeight(r.finalWeight());
         if(status!=null)c.setStatus(status);
     }
 }

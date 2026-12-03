@@ -2,6 +2,7 @@ package com.example.student_management_api.attendance;
 
 import com.example.student_management_api.auth.Actor;
 import com.example.student_management_api.auth.ActorResolver;
+import com.example.student_management_api.grade.GradeCalculator;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -26,10 +27,12 @@ public class AttendanceController {
 
     private final JdbcTemplate jdbc;
     private final ActorResolver actors;
+    private final GradeCalculator calculator;
 
-    public AttendanceController(JdbcTemplate jdbc, ActorResolver actors) {
+    public AttendanceController(JdbcTemplate jdbc, ActorResolver actors, GradeCalculator calculator) {
         this.jdbc = jdbc;
         this.actors = actors;
+        this.calculator = calculator;
     }
 
     public record AttendanceRow(Long id, Long enrollmentId, Long studentId,
@@ -258,6 +261,8 @@ public class AttendanceController {
             DO UPDATE SET status = EXCLUDED.status, note = EXCLUDED.note,
                           recorded_by = EXCLUDED.recorded_by, updated_at = now()
             """, sessionId, enrollmentId, status.trim().toUpperCase(), blankToNull(note), actor.userId());
+        // Điểm chuyên cần và trạng thái cấm thi phụ thuộc vào điểm danh.
+        calculator.recalculate(enrollmentId);
     }
 
     private AttendanceRow findRecord(Long sessionId, Long enrollmentId) {

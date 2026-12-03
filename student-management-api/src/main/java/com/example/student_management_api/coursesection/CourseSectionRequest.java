@@ -18,5 +18,7 @@ public record CourseSectionRequest(
     @NotNull @DecimalMin("0.00") @DecimalMax("100.00") BigDecimal processWeight,
     @NotNull @DecimalMin("0.00") @DecimalMax("100.00") BigDecimal midtermWeight,
     @NotNull @DecimalMin("0.00") @DecimalMax("100.00") BigDecimal finalWeight,
+    /** Trọng số chuyên cần (%). Bỏ trống khi tạo mới = 10; bỏ trống khi sửa = giữ nguyên. */
+    @DecimalMin("0.00") @DecimalMax("100.00") BigDecimal attendanceWeight,
     String status
 ) {}
