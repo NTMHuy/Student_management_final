@@ -9,6 +9,13 @@ import { useTeachingOptions } from '@/modules/teaching/hooks/useTeachingOptions'
 
 const message = (e: unknown, fallback: string) => e instanceof Error ? e.message : fallback;
 
+// Mặc định chọn buổi gần nhất đã diễn ra (hôm nay hoặc trước đó); chưa có buổi nào diễn ra thì lấy buổi đầu tiên.
+const defaultSessionId = (list: { id: string; sessionDate: string }[]): string => {
+  const today = new Date().toLocaleDateString('sv-SE');
+  const past = list.filter(s => s.sessionDate <= today);
+  return (past.length ? past[past.length - 1] : list[0]).id;
+};
+
 export const useAttendance = () => {
   const { options, isLoading: optionsLoading, error: optionsError } = useTeachingOptions();
   const [sessions, setSessions] = useState<CourseSessionOption[]>([]);
@@ -73,7 +80,7 @@ export const useAttendance = () => {
   useEffect(() => {
     if (!sessions.length) return;
     setFilters(prev => sessions.some(s => s.id === prev.courseSessionId)
-      ? prev : { ...prev, courseSessionId: sessions[0].id });
+      ? prev : { ...prev, courseSessionId: defaultSessionId(sessions) });
   }, [sessions]);
 
   const fetchDaily = useCallback(async () => {
