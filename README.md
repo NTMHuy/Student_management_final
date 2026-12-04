@@ -45,6 +45,8 @@ Target behaviour (agreed with the project owner, 2026-12-03). Tick items as they
 ### Lecturer
 - [x] See only assigned sections; add students to an assigned section (eligible = ACTIVE, matching major, capacity left, section OPEN) and remove mistaken REGISTERED enrollments (`/my-classes`).
 - [x] Take attendance for any session of an assigned section that has already started (future sessions rejected with 409, cancelled sessions rejected).
+- [x] Attendance defaults to PRESENT for every student and session (no record = present); only recorded absences/lates reduce the attendance score.
+- [x] Total score only requires components whose weight is > 0 (V11); the gradebook explains why a total is missing (banned / missing components).
 - [x] Enter process / midterm / final scores; see attendance score, exam-ban status and total; override an exam ban with a reason.
 - [ ] Dashboard limited to assigned sections.
 

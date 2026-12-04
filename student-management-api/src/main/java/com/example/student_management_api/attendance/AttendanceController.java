@@ -49,13 +49,15 @@ public class AttendanceController {
 
     /** Enrollment roster and attendance state for one scheduled course session. */
     @GetMapping
+    // Mặc định mọi sinh viên được coi là có mặt: chưa có bản ghi điểm danh thì trả về PRESENT.
     public List<AttendanceRow> list(@AuthenticationPrincipal Jwt jwt,
             @RequestParam Long courseSessionId) {
         Actor actor = actors.from(jwt);
         requireSessionAccess(actor, courseSessionId);
         return jdbc.query("""
             SELECT ar.id, e.id AS enrollment_id, s.id AS student_id,
-                   s.student_code, s.full_name, ar.status, ar.note
+                   s.student_code, s.full_name,
+                   COALESCE(ar.status, 'PRESENT') AS status, ar.note
             FROM course_sessions cs
             JOIN enrollments e ON e.course_section_id = cs.course_section_id
             JOIN students s ON s.id = e.student_id

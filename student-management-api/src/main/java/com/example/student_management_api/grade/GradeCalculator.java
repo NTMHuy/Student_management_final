@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
  *   <li>Cấm thi tự động khi đã diễn ra tối thiểu 5 buổi và tổng buổi vắng (có phép + không phép)
  *       vượt 20% số buổi đã diễn ra. Giảng viên có thể ghi đè (exam_ban_override).</li>
  *   <li>Sinh viên bị cấm thi không có điểm tổng kết (total_score = NULL).</li>
+ *   <li>Điểm tổng kết chỉ yêu cầu các thành phần có trọng số &gt; 0.</li>
  * </ul>
  */
 @Component
@@ -71,11 +72,13 @@ public class GradeCalculator {
         named.update("""
             UPDATE university_grade_results SET total_score = CASE
               WHEN exam_banned THEN NULL
-              WHEN process_average IS NOT NULL AND midterm_score IS NOT NULL AND final_score IS NOT NULL
-              THEN round((process_average * process_weight_snapshot
-                        + midterm_score * midterm_weight_snapshot
-                        + final_score * final_weight_snapshot
-                        + attendance_score * attendance_weight_snapshot) / 100, 2)
+              WHEN (process_weight_snapshot = 0 OR process_average IS NOT NULL)
+               AND (midterm_weight_snapshot = 0 OR midterm_score IS NOT NULL)
+               AND (final_weight_snapshot = 0 OR final_score IS NOT NULL)
+              THEN round((COALESCE(process_average, 0) * process_weight_snapshot
+                        + COALESCE(midterm_score, 0) * midterm_weight_snapshot
+                        + COALESCE(final_score, 0) * final_weight_snapshot
+                        + COALESCE(attendance_score, 10) * attendance_weight_snapshot) / 100, 2)
               ELSE NULL END,
               updated_at = now()
             WHERE enrollment_id = :eid
