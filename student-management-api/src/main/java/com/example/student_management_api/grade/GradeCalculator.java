@@ -13,10 +13,9 @@ import org.springframework.stereotype.Component;
  * <p>Quy tắc chuyên cần (ATTENDANCE_*):
  * <ul>
  *   <li>Số buổi đã diễn ra = buổi học không bị huỷ có ngày &lt;= hôm nay (giờ Việt Nam).</li>
- *   <li>Điểm chuyên cần = 10 × (1 − (vắng không phép + 0,5 × đi trễ) / số buổi đã diễn ra);
- *       vắng có phép không bị trừ điểm; chưa có buổi nào thì 10.</li>
- *   <li>Cấm thi tự động khi đã diễn ra tối thiểu 5 buổi và tổng buổi vắng (có phép + không phép)
- *       vượt 20% số buổi đã diễn ra. Giảng viên có thể ghi đè (exam_ban_override).</li>
+ *   <li>Điểm chuyên cần = 10 − 0,5 × vắng có phép − 1 × vắng không phép − 0,25 × đi trễ
+ *       (tối thiểu 0); chỉ tính các buổi đã diễn ra, không có vắng/trễ thì 10.</li>
+ *   <li>Cấm thi tự động khi điểm chuyên cần &lt; 5. Giảng viên/admin có thể ghi đè (exam_ban_override).</li>
  *   <li>Sinh viên bị cấm thi không có điểm tổng kết (total_score = NULL).</li>
  *   <li>Điểm tổng kết chỉ yêu cầu các thành phần có trọng số &gt; 0.</li>
  * </ul>
@@ -62,10 +61,10 @@ public class GradeCalculator {
                                WHERE enrollment_id = :eid AND component_type = 'MIDTERM' AND attempt_number = 1),
               final_score = (SELECT score FROM university_grade_records
                              WHERE enrollment_id = :eid AND component_type = 'FINAL' AND attempt_number = 1),
-              attendance_score = CASE WHEN a.held = 0 THEN 10.00
-                  ELSE greatest(0, round(10 * (1 - (a.unexcused + 0.5 * a.late) / CAST(a.held AS numeric)), 2)) END,
+              attendance_score = greatest(0, round(
+                  10 - 0.5 * a.excused - 1.0 * a.unexcused - 0.25 * a.late, 2)),
               exam_banned = COALESCE(r.exam_ban_override,
-                  a.held >= 5 AND (a.unexcused + a.excused) * 5 > a.held),
+                  greatest(0, 10 - 0.5 * a.excused - 1.0 * a.unexcused - 0.25 * a.late) < 5),
               calculated_at = now(), updated_at = now()
             FROM a WHERE r.enrollment_id = :eid
             """, p);
@@ -85,7 +84,7 @@ public class GradeCalculator {
             """, p);
     }
 
-    /** Tính lại cho các đăng ký của lớp học phần đã có bản ghi kết quả (khi lịch học thay đổi). */
+    /** Tính lại cho mọi đăng ký đang học của lớp học phần (khi mở bảng điểm hoặc lịch học thay đổi). */
     public void recalculateSection(Long courseSectionId) {
         List<Long> ids = jdbc.queryForList("""
             SELECT e.id FROM enrollments e

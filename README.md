@@ -80,9 +80,9 @@ The following code changes have been committed to `feature/university-student-ma
 - [x] Subject groups (`department_groups`, API `/api/department-groups`): lecturers and subjects belong to at most one group of their own faculty.
 - [x] Teaching assignment eligibility: lecturer ACTIVE, same faculty as the subject, same group when the subject has one, section not COMPLETED/CANCELLED.
 - [x] Attendance score and exam ban (`GradeCalculator`):
-  - attendance score = 10 × (1 − (unexcused + 0.5 × late) / held sessions); excused absences are not penalised;
+  - attendance score = 10 − 0.5 × excused − 1 × unexcused − 0.25 × late (min 0), over sessions already held;
   - held sessions = non-cancelled sessions dated today or earlier (Asia/Ho_Chi_Minh);
-  - automatic exam ban when ≥ 5 sessions were held and (excused + unexcused) > 20% of them; lecturer override via `PUT /api/grades/exam-ban` (reason required);
+  - automatic exam ban when attendance score < 5; lecturer override via `PUT /api/grades/exam-ban` (reason required);
   - banned students cannot receive a FINAL score and have no total score;
   - default section weights: attendance 10, process 20, midterm 30, final 40 (V12 migrates open sections to these weights).
 - [ ] Frontend for: faculty head, subject groups, attendance weight, attendance score / exam-ban override in the gradebook.

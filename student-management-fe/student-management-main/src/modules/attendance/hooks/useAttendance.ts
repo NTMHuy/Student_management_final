@@ -4,7 +4,7 @@ import {
   AttendanceStatus, AttendanceFiltersState, AttendanceHistoryFiltersState, CourseSessionOption,
 } from '../types';
 import { attendanceService } from '../services/attendance.service';
-import { daysAgoStr, todayStr } from '../utils';
+import { todayStr } from '../utils';
 import { useTeachingOptions } from '@/modules/teaching/hooks/useTeachingOptions';
 
 const message = (e: unknown, fallback: string) => e instanceof Error ? e.message : fallback;
@@ -151,7 +151,7 @@ export const useAttendance = () => {
 };
 
 const defaultHistoryFilters = (): AttendanceHistoryFiltersState => ({
-  search: '', courseSectionId: '', from: daysAgoStr(30), to: todayStr(), status: 'all',
+  search: '', courseSectionId: '', from: '', to: todayStr(), status: 'all',
 });
 
 export const useAttendanceHistory = () => {
