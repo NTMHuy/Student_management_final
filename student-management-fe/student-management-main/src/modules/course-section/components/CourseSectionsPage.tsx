@@ -36,8 +36,8 @@ const emptyForm: FormState = {
   status: 'draft',
   attendanceWeight: '10',
   processWeight: '20',
-  midtermWeight: '20',
-  finalWeight: '50',
+  midtermWeight: '30',
+  finalWeight: '40',
 };
 
 const num = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? 0 : Number(v));

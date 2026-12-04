@@ -84,7 +84,7 @@ The following code changes have been committed to `feature/university-student-ma
   - held sessions = non-cancelled sessions dated today or earlier (Asia/Ho_Chi_Minh);
   - automatic exam ban when ≥ 5 sessions were held and (excused + unexcused) > 20% of them; lecturer override via `PUT /api/grades/exam-ban` (reason required);
   - banned students cannot receive a FINAL score and have no total score;
-  - default section weights: attendance 10, process 20, midterm 20, final 50 (`attendanceWeight` on course sections; old sections keep 0).
+  - default section weights: attendance 10, process 20, midterm 30, final 40 (V12 migrates open sections to these weights).
 - [ ] Frontend for: faculty head, subject groups, attendance weight, attendance score / exam-ban override in the gradebook.
 
 ### 2.2 Audit findings — discovered, not yet fully resolved

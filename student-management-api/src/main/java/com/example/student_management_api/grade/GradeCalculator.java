@@ -88,9 +88,9 @@ public class GradeCalculator {
     /** Tính lại cho các đăng ký của lớp học phần đã có bản ghi kết quả (khi lịch học thay đổi). */
     public void recalculateSection(Long courseSectionId) {
         List<Long> ids = jdbc.queryForList("""
-            SELECT r.enrollment_id FROM university_grade_results r
-            JOIN enrollments e ON e.id = r.enrollment_id
+            SELECT e.id FROM enrollments e
             WHERE e.course_section_id = ?
+              AND e.status IN ('REGISTERED','ACTIVE','COMPLETED','FAILED')
             """, Long.class, courseSectionId);
         for (Long id : ids) recalculate(id);
     }

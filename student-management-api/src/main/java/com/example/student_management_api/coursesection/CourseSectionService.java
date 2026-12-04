@@ -53,7 +53,7 @@ public class CourseSectionService {
         BigDecimal sum=r.processWeight().add(r.midtermWeight()).add(r.finalWeight()).add(attendance);
         if(sum.compareTo(new BigDecimal("100.00"))!=0)throw Text.badRequest(
             "Tổng trọng số (chuyên cần + quá trình + giữa kỳ + cuối kỳ) phải bằng 100%. "
-            +"Gợi ý: chuyên cần 10, quá trình 20, giữa kỳ 20, cuối kỳ 50");
+            +"Gợi ý: chuyên cần 10, quá trình 20, giữa kỳ 30, cuối kỳ 40");
         Subject subject=subjects.findById(r.subjectId()).orElseThrow(()->Text.badRequest("Môn học không tồn tại"));
         Semester semester=semesters.findById(r.semesterId()).orElseThrow(()->Text.badRequest("Học kỳ không tồn tại"));
         CourseSection.Status status=Text.parseEnum(CourseSection.Status.class,r.status(),"Trạng thái lớp học phần không hợp lệ");
