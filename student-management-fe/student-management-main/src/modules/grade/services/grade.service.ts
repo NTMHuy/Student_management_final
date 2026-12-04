@@ -6,6 +6,7 @@ interface GradeApiRow {
  processAverage:number|null; midtermScore:number|null; finalScore:number|null; totalScore:number|null;
  processWeight:number|string; midtermWeight:number|string; finalWeight:number|string; attendanceWeight:number|string|null;
  attendanceScore:number|null; examBanned:boolean; examBanOverride:boolean|null; examBanOverrideNote:string|null;
+ heldSessions:number; unexcusedCount:number; lateCount:number; excusedCount:number;
 }
 const num=(v:number|string|null|undefined)=>v===null||v===undefined?0:Number(v);
 export const gradeService = {
@@ -16,7 +17,8 @@ export const gradeService = {
    midtermScore:r.midtermScore,finalScore:r.finalScore,totalScore:r.totalScore,
    processWeight:num(r.processWeight),midtermWeight:num(r.midtermWeight),finalWeight:num(r.finalWeight),
    attendanceWeight:num(r.attendanceWeight),attendanceScore:r.attendanceScore,examBanned:r.examBanned,
-   examBanOverride:r.examBanOverride,examBanOverrideNote:r.examBanOverrideNote}));
+   examBanOverride:r.examBanOverride,examBanOverrideNote:r.examBanOverrideNote,
+   heldSessions:r.heldSessions,unexcusedCount:r.unexcusedCount,lateCount:r.lateCount,excusedCount:r.excusedCount}));
  },
  async saveAllGrades(filters:GradeFiltersState,records:StudentGradeRecord[]):Promise<void> {
   const entries=records.flatMap(r=>r.scores.filter(s=>!(r.examBanned&&s.componentType==="FINAL")).map(s=>({enrollmentId:r.enrollmentId,

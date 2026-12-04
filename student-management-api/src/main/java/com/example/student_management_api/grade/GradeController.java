@@ -39,24 +39,43 @@ public class GradeController {
             BigDecimal finalWeight, BigDecimal processAverage, BigDecimal midtermScore,
             BigDecimal finalScore, BigDecimal totalScore,
             BigDecimal attendanceWeight, BigDecimal attendanceScore, boolean examBanned,
-            Boolean examBanOverride, String examBanOverrideNote) {}
+            Boolean examBanOverride, String examBanOverrideNote,
+            int heldSessions, int unexcusedCount, int lateCount, int excusedCount) {}
     public record ExamBanRequest(Long enrollmentId, Boolean banned, String note) {}
     public record BatchEntry(Long enrollmentId, String componentType, Integer attemptNumber,
                              BigDecimal score, String note) {}
     public record BatchRequest(Long courseSectionId, List<BatchEntry> entries) {}
 
     @GetMapping
+    @Transactional
     public List<GradeRow> list(@AuthenticationPrincipal Jwt jwt,
                                @RequestParam Long courseSectionId) {
         Actor actor = actors.from(jwt);
         requireSectionAccess(actor, courseSectionId);
+        // Số buổi đã diễn ra thay đổi theo ngày, nên tính lại để điểm chuyên cần luôn mới.
+        calculator.recalculateSection(courseSectionId);
         List<GradeRow> baseRows = jdbc.query("""
             SELECT e.id enrollment_id, s.id student_id, s.student_code, s.full_name,
                    cs.section_code, sub.name subject_name,
                    cs.process_weight, cs.midterm_weight, cs.final_weight, cs.attendance_weight,
                    r.process_average, r.midterm_score, r.final_score, r.total_score,
                    r.attendance_score, COALESCE(r.exam_banned, FALSE) AS exam_banned,
-                   r.exam_ban_override, r.exam_ban_override_note
+                   r.exam_ban_override, r.exam_ban_override_note,
+                   (SELECT count(*) FROM course_sessions x
+                     WHERE x.course_section_id = cs.id AND x.status <> 'CANCELLED'
+                       AND x.session_date <= CAST((now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AS date)) AS held,
+                   (SELECT count(*) FROM university_attendance_records ar
+                     JOIN course_sessions x ON x.id = ar.course_session_id
+                     WHERE ar.enrollment_id = e.id AND ar.status = 'UNEXCUSED' AND x.status <> 'CANCELLED'
+                       AND x.session_date <= CAST((now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AS date)) AS unexcused,
+                   (SELECT count(*) FROM university_attendance_records ar
+                     JOIN course_sessions x ON x.id = ar.course_session_id
+                     WHERE ar.enrollment_id = e.id AND ar.status = 'LATE' AND x.status <> 'CANCELLED'
+                       AND x.session_date <= CAST((now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AS date)) AS late,
+                   (SELECT count(*) FROM university_attendance_records ar
+                     JOIN course_sessions x ON x.id = ar.course_session_id
+                     WHERE ar.enrollment_id = e.id AND ar.status = 'EXCUSED' AND x.status <> 'CANCELLED'
+                       AND x.session_date <= CAST((now() AT TIME ZONE 'Asia/Ho_Chi_Minh') AS date)) AS excused
             FROM enrollments e
             JOIN students s ON s.id=e.student_id
             JOIN course_sections cs ON cs.id=e.course_section_id
@@ -73,7 +92,8 @@ public class GradeController {
                 rs.getBigDecimal("midterm_score"), rs.getBigDecimal("final_score"),
                 rs.getBigDecimal("total_score"), rs.getBigDecimal("attendance_weight"),
                 rs.getBigDecimal("attendance_score"), rs.getBoolean("exam_banned"),
-                (Boolean) rs.getObject("exam_ban_override"), rs.getString("exam_ban_override_note")),
+                (Boolean) rs.getObject("exam_ban_override"), rs.getString("exam_ban_override_note"),
+                rs.getInt("held"), rs.getInt("unexcused"), rs.getInt("late"), rs.getInt("excused")),
             courseSectionId);
 
         if (baseRows.isEmpty()) return baseRows;
@@ -100,7 +120,8 @@ public class GradeController {
             row.processWeight(), row.midtermWeight(), row.finalWeight(),
             row.processAverage(), row.midtermScore(), row.finalScore(), row.totalScore(),
             row.attendanceWeight(), row.attendanceScore(), row.examBanned(),
-            row.examBanOverride(), row.examBanOverrideNote()
+            row.examBanOverride(), row.examBanOverrideNote(),
+            row.heldSessions(), row.unexcusedCount(), row.lateCount(), row.excusedCount()
         )).toList();
         return rows;
     }
