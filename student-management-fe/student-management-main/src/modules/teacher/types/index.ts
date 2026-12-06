@@ -1,4 +1,4 @@
-export type TeacherStatus = 'active' | 'leave' | 'transferred';
+export type TeacherStatus = 'active' | 'leave' | 'maternity' | 'transferred';
 
 export interface Teacher {
   id: string;
@@ -35,4 +35,5 @@ export interface TeacherFormData {
   titleRole: string;
   subjectTaught: string;
   notes?: string;
+  status?: TeacherStatus;
 }

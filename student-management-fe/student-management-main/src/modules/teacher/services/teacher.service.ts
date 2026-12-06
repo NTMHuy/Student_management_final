@@ -36,7 +36,7 @@ export const teacherService = {
   createTeacher(data: TeacherFormData): Promise<Teacher> {
     return apiRequest<Teacher>(API_ENDPOINTS.teachers, {
       method: "POST",
-      body: { ...data, status: "active" },
+      body: { ...data, status: data.status ?? "active" },
     });
   },
 
@@ -56,7 +56,7 @@ export const teacherService = {
       titleRole: data.titleRole ?? current.titleRole,
       subjectTaught: data.subjectTaught ?? current.subjectTaught,
       notes: data.notes ?? current.notes ?? "",
-      status: current.status,
+      status: data.status ?? current.status,
     };
 
     try {

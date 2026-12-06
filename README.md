@@ -274,3 +274,4 @@ Do not assume a command passed merely because it is listed here; record the actu
 ---
 
 **Current next step:** verify the latest branch locally (backend build/tests and frontend typecheck/build), then fix any integration failures before expanding the next module review.
+- [x] Teacher status editable in the teacher form (active / leave / maternity / transferred; V13 adds MATERNITY); dean can be cleared (`clearHeadTeacher`); header bell shows an empty panel and the fake role switcher was removed (role comes from the account).

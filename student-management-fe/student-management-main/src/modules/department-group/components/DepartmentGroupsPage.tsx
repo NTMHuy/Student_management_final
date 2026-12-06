@@ -196,7 +196,7 @@ export default function DepartmentGroupsPage() {
                   <td className="p-3 font-mono font-semibold">{g.groupCode}</td>
                   <td className="p-3 font-medium">{g.name}</td>
                   <td className="p-3">{g.departmentName}</td>
-                  <td className="p-3">{g.headTeacherName || <span className="text-on-surface-variant">Chưa chỉ định</span>}</td>
+                  <td className="p-3">{g.headTeacherName || <button type="button" onClick={() => setSelectedId(g.id)} className="text-xs text-primary underline">Chưa chỉ định - bấm để chọn</button>}</td>
                   <td className="p-3">{g.teacherCount}</td>
                   <td className="p-3">{g.subjectCount}</td>
                   <td className="p-3">{g.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}</td>
@@ -228,6 +228,11 @@ export default function DepartmentGroupsPage() {
                   <option value="">Chưa chỉ định</option>
                   {members.filter(t => t.status === 'active').map(t => <option key={t.id} value={t.id}>{t.teacherCode} · {t.fullName}</option>)}
                 </select>
+                <span className="block mt-1 text-[11px] text-on-surface-variant">
+                  {members.some(t => t.status === 'active')
+                    ? 'Chỉ giảng viên đang công tác trong tổ mới được chọn. Chọn "Chưa chỉ định" để bỏ tổ trưởng.'
+                    : 'Tổ chưa có giảng viên đang công tác. Hãy thêm giảng viên vào tổ bằng ô chọn bên dưới danh sách rồi chọn tổ trưởng ở đây.'}
+                </span>
               </label>
               <ul className="divide-y divide-outline-variant/10 rounded-xl border border-outline-variant/20">
                 {!members.length ? <li className="p-3 text-sm text-on-surface-variant">Tổ chưa có giảng viên.</li>

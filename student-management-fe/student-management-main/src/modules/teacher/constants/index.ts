@@ -12,6 +12,10 @@ export const TEACHER_STATUS_MAP: Record<
     label: "Tạm nghỉ công tác",
     badgeVariant: "warning",
   },
+  maternity: {
+    label: "Nghỉ thai sản",
+    badgeVariant: "warning",
+  },
   transferred: {
     label: "Đã chuyển công tác",
     badgeVariant: "neutral",

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Teacher, TeacherFormData } from '../types';
+import { Teacher, TeacherFormData, TeacherStatus } from '../types';
 import { X, Save, UserPlus, ChevronDown } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
 
@@ -29,6 +29,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
     titleRole: 'Giảng viên',
     subjectTaught: '',
     notes: '',
+    status: 'active',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
@@ -68,6 +69,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
         titleRole: initialData.titleRole,
         subjectTaught: '',
         notes: initialData.notes || '',
+        status: initialData.status,
       });
     } else {
       setFormData({
@@ -81,6 +83,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
         titleRole: 'Giảng viên',
         subjectTaught: '',
         notes: '',
+        status: 'active',
       });
     }
   }, [initialData, isOpen]);
@@ -315,6 +318,26 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
               </div>
 
 
+            </div>
+
+            {/* Trạng thái công tác */}
+            <div>
+              <label className="block text-xs font-semibold text-on-surface mb-1">
+                Trạng thái công tác
+              </label>
+              <select
+                value={formData.status ?? 'active'}
+                onChange={(e) => setFormData({ ...formData, status: e.target.value as TeacherStatus })}
+                className="w-full h-11 px-3 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl outline-none focus:ring-2 focus:ring-secondary/20 border border-transparent focus:border-secondary"
+              >
+                <option value="active">Đang công tác</option>
+                <option value="leave">Tạm nghỉ công tác</option>
+                <option value="maternity">Nghỉ thai sản</option>
+                <option value="transferred">Đã chuyển công tác</option>
+              </select>
+              <p className="mt-1 text-[11px] text-on-surface-variant">
+                Chỉ giảng viên đang công tác mới được phân công giảng dạy hoặc làm trưởng khoa.
+              </p>
             </div>
 
             {/* Ghi chú thêm */}
