@@ -369,3 +369,43 @@ Theo yêu cầu, tạm giữ nguyên Lỗi 1 và 2 (thời điểm điểm danh 
 - [ ] Chạy Maven test/package và kiểm tra trên PostgreSQL: một hồ sơ đủ điểm, một hồ sơ thiếu thành phần điểm, một hồ sơ bị cấm thi.
 
 **Lưu ý:** Đây là kiểm tra ở tầng nghiệp vụ; cần kiểm thử tích hợp để xác nhận GradeCalculator và transaction hoạt động đúng trên database hiện tại.
+
+
+## 13. Rà soát các lỗi 5–8 (2026-12-07)
+
+Phạm vi tiếp tục theo danh sách lỗi đã thống nhất: giữ nguyên lỗi 1 và 2; lỗi 3 và 4 đã được triển khai trước đó. Không dùng ghi chú này thay cho kết quả kiểm thử.
+
+### Lỗi 5 — Xóa / lưu trữ hồ sơ sinh viên
+- **Đã triển khai:** kiểm tra số lượng đăng ký học phần, điểm danh và điểm đại học, dữ liệu điểm danh/điểm cũ, vai trò lớp trưởng; nếu có dữ liệu liên quan thì chuyển trạng thái `ARCHIVED`, nếu không có mới xóa vật lý.
+- **Đã triển khai:** khóa hồ sơ sinh viên trong giao dịch xóa và khóa hồ sơ khi tạo đăng ký học phần để tránh tranh chấp giữa lưu trữ và đăng ký.
+- **Cần xác minh:** chạy migration V14 trên PostgreSQL và kiểm thử hai nhánh xóa vật lý/lưu trữ với dữ liệu thực tế.
+
+### Lỗi 6 — Vòng đời đăng ký học phần
+- **Đã triển khai:** quy tắc chuyển trạng thái `REGISTERED → ACTIVE/WITHDRAWN`, `ACTIVE → WITHDRAWN/COMPLETED/FAILED`; các trạng thái `WITHDRAWN/COMPLETED/FAILED` là trạng thái kết thúc.
+- **Đã triển khai:** khóa bản ghi đăng ký khi cập nhật/xóa; chỉ xóa vật lý đăng ký ở trạng thái `REGISTERED`; ngăn đăng ký lại một bản ghi đã rút.
+- **Đã triển khai:** đồng bộ giao diện bảng điểm để không gửi/chỉnh sửa điểm của đăng ký đã kết thúc.
+- **Cần rà soát thêm:** quy tắc nghiệp vụ xác định `COMPLETED` hay `FAILED` phải khớp kết quả điểm; hiện tại backend kiểm tra có kết quả tổng kết hoặc cấm thi nhưng chưa đối chiếu ngưỡng đạt/rớt. Không tự đặt ngưỡng khi chưa có quy định học vụ được thống nhất.
+
+### Lỗi 7 — Trạng thái giảng viên và phân công
+- **Phát hiện:** kiểm tra cũ chỉ bao quát một số phân công gắn với khoa/tổ bộ môn, có thể bỏ sót phân công giảng dạy khác hoặc phân công cố vấn học tập đang hoạt động.
+- **Đã sửa trên nhánh:** khi đổi giảng viên khỏi trạng thái `ACTIVE`, backend kiểm tra toàn bộ phân công giảng dạy thuộc lớp chưa `COMPLETED/CANCELLED` và phân công cố vấn `ACTIVE`; yêu cầu xử lý các phân công trước.
+- **Đã bổ sung:** khi đổi khoa, kiểm tra phân công lớp học phần và lớp cố vấn thuộc khoa khác.
+- **Cần xác minh:** kiểm thử cập nhật trạng thái và đổi khoa qua API với giảng viên có từng loại phân công.
+
+### Lỗi 8 — Tạo hàng loạt buổi học
+- **Phát hiện:** giao diện cũ gọi POST từng buổi, nên một đợt có thể lưu một phần khi gặp buổi trùng lịch/phòng.
+- **Đã sửa trên nhánh:** thêm `POST /api/course-sessions/bulk`, giới hạn 1–60 buổi và một lớp học phần cho mỗi đợt; lưu trong một giao dịch, flush từng buổi để phát hiện xung đột, rollback toàn bộ nếu một buổi không hợp lệ.
+- **Đã sửa trên nhánh:** giao diện tạo nhanh gửi một request duy nhất và chỉ thông báo thành công khi cả đợt được lưu.
+- **Cần xác minh:** thử một đợt hoàn toàn hợp lệ và một đợt có một ngày/phòng bị trùng; đợt lỗi phải không tạo thêm bất kỳ buổi nào.
+
+### Commit triển khai trong đợt này
+- `747aac3`: kiểm tra trạng thái giảng viên với mọi phân công đang hiệu lực.
+- `dc3235e`: thêm API tạo hàng loạt buổi học theo giao dịch nguyên tử.
+- `875fa20`: công khai endpoint tạo hàng loạt.
+- `58287b6`: chuyển giao diện tạo nhanh sang endpoint hàng loạt.
+
+### Trạng thái xác minh
+- **Đã sửa mã nguồn:** lỗi 7 và lỗi 8.
+- **Đã có triển khai từ trước, cần nghiệm thu:** lỗi 5 và lỗi 6.
+- **Chưa xác nhận trong môi trường PostgreSQL thực tế:** migration V14, API tạo hàng loạt và các tình huống phân quyền/trạng thái.
+- Chưa đánh dấu các mục trên là đã kiểm thử thành công nếu chưa có log chạy backend và kết quả API tương ứng.
