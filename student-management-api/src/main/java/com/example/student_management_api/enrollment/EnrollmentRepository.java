@@ -2,11 +2,17 @@ package com.example.student_management_api.enrollment;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Enrollment e join fetch e.student s join fetch e.courseSection cs where e.id = :id")
+    Optional<Enrollment> findByIdForUpdate(@Param("id") Long id);
+
     long countByCourseSectionIdAndStatusIn(Long courseSectionId, List<Enrollment.Status> statuses);
     boolean existsByStudentIdAndCourseSectionId(Long studentId, Long courseSectionId);
     Optional<Enrollment> findByStudentIdAndCourseSectionId(Long studentId, Long courseSectionId);
