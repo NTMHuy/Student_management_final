@@ -44,6 +44,12 @@ public class StudentController {
         return service.get(actors.from(jwt), id);
     }
 
+    @GetMapping("/{id}/deletion-check")
+    public StudentService.DeletionCheck deletionCheck(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.deletionCheck(actors.from(jwt), id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public StudentResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody StudentRequest request) {
@@ -57,8 +63,7 @@ public class StudentController {
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
-        service.delete(actors.from(jwt), id);
+    public StudentService.DeleteResult delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.delete(actors.from(jwt), id);
     }
 }
