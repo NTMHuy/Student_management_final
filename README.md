@@ -348,6 +348,7 @@ Theo yêu cầu, tạm giữ nguyên Lỗi 1 và 2 (thời điểm điểm danh 
 - [x] `WITHDRAWN`, `COMPLETED`, `FAILED` là trạng thái kết thúc; không cho khôi phục hoặc chuyển qua lại. Gửi lại đúng trạng thái hiện tại là thao tác không thay đổi dữ liệu.
 - [x] Chỉ cho phép chốt `COMPLETED/FAILED` khi lớp học phần đang `IN_PROGRESS`; ngăn chốt kết quả trước khi lớp bắt đầu hoặc sau khi đã đóng/hủy.
 - [x] Khóa dòng đăng ký bằng `PESSIMISTIC_WRITE` khi cập nhật trạng thái và xóa để tránh hai thao tác quản trị đồng thời ghi đè trạng thái.
+- [x] Chỉ cho phép xóa vật lý đăng ký ở trạng thái `REGISTERED`; không thể xóa `WITHDRAWN/COMPLETED/FAILED` rồi đăng ký lại để né quy tắc trạng thái cuối. Frontend cũng vô hiệu hóa nút xóa ở các trạng thái khác.
 - [x] Khóa dòng sinh viên trong lúc tạo đăng ký học phần. Cùng cơ chế khóa với thao tác lưu trữ hồ sơ, tránh tạo đăng ký mới đồng thời với việc chuyển sinh viên sang `ARCHIVED`.
 - [x] Bổ sung trạng thái đăng ký vào DTO bảng điểm để frontend phân biệt sinh viên đang học và đã chốt kết quả.
 - [x] Khóa toàn bộ ô điểm, thêm lần điểm quá trình và thao tác ghi đè cấm thi đối với đăng ký đã kết thúc.
