@@ -33,7 +33,9 @@ export const useGrades=()=>{
   }));
  };
  const addProcessAttempt=(enrollmentId:number)=>{
-  setRecords(prev=>{const target=prev.find(r=>r.enrollmentId===enrollmentId);if(!target||!(target.enrollmentStatus==='REGISTERED'||target.enrollmentStatus==='ACTIVE'))return prev;setIsDirty(true);return prev.map(r=>r.enrollmentId!==enrollmentId?r:{...r,scores:[...r.scores,{id:null,componentType:"PROCESS" as const,attemptNumber:Math.max(0,...r.scores.filter(s=>s.componentType==="PROCESS").map(s=>s.attemptNumber))+1,score:null,note:null}]});
+  if(!records.some(r=>r.enrollmentId===enrollmentId&&(r.enrollmentStatus==='REGISTERED'||r.enrollmentStatus==='ACTIVE')))return;
+  setIsDirty(true);
+  setRecords(prev=>prev.map(r=>r.enrollmentId!==enrollmentId?r:{...r,scores:[...r.scores,{id:null,componentType:"PROCESS" as const,attemptNumber:Math.max(0,...r.scores.filter(s=>s.componentType==="PROCESS").map(s=>s.attemptNumber))+1,score:null,note:null}]}));
  };
  const saveGrades=async()=>{setIsSaving(true);try{await gradeService.saveAllGrades(filters,records);setIsDirty(false);await fetchRecords()}finally{setIsSaving(false)}};
  const overrideExamBan=async(enrollmentId:number,choice:ExamBanChoice,note:string)=>{await gradeService.overrideExamBan(enrollmentId,choice,note);await fetchRecords()};
