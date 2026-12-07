@@ -88,7 +88,7 @@ public class CourseSectionService {
         CourseSection.Status requested=Text.parseEnum(CourseSection.Status.class,r.status(),"Trạng thái lớp học phần không hợp lệ");
 
         if(selfId!=null) {
-            validateEditableMetadata(c,subject,semester,r.capacity());
+            validateEditableMetadata(c,r,subject,semester);
             if(requested!=null && requested!=c.getStatus()) validateStatusTransition(c,requested);
         }
         c.setSubject(subject); c.setSemester(semester); c.setSectionCode(code);
@@ -98,75 +98,27 @@ public class CourseSectionService {
         if(requested!=null) c.setStatus(requested);
     }
 
-    private void validateEditableMetadata(CourseSection c,Subject subject,Semester semester,Integer newCapacity) {
+    private void validateEditableMetadata(CourseSection c,CourseSectionRequest request,
+            Subject subject,Semester semester) {
         boolean hasEnrollments=count("SELECT count(*) FROM enrollments WHERE course_section_id = ?",c.getId())>0;
         boolean hasSessions=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ?",c.getId())>0;
-        if(c.getStatus()==CourseSection.Status.COMPLETED || c.getStatus()==CourseSection.Status.CANCELLED) {
-            boolean changed=!c.getSectionCode().equalsIgnoreCase(c.getSectionCode()==null?"":c.getSectionCode())
-                || !c.getSubject().getId().equals(subject.getId())
-                || !c.getSemester().getId().equals(semester.getId())
-                || !c.getCapacity().equals(newCapacity);
-            if(changed) throw Text.conflict("Không thể chỉnh sửa thông tin lớp đã hoàn thành hoặc bị huỷ");
-        }
         if((!c.getSubject().getId().equals(subject.getId()) || !c.getSemester().getId().equals(semester.getId()))
                 && (hasEnrollments || hasSessions)) {
             throw Text.conflict("Không thể đổi môn học hoặc học kỳ khi lớp đã có đăng ký hoặc buổi học");
         }
         long occupied=count("SELECT count(*) FROM enrollments WHERE course_section_id = ? AND status IN ('REGISTERED','ACTIVE')",c.getId());
-        if(newCapacity<occupied) throw Text.conflict("Sĩ số tối đa không được thấp hơn số sinh viên đang đăng ký ("+occupied+")");
+        if(request.capacity()<occupied) throw Text.conflict("Sĩ số tối đa không được thấp hơn số sinh viên đang đăng ký ("+occupied+")");
         if(c.getStatus()==CourseSection.Status.COMPLETED || c.getStatus()==CourseSection.Status.CANCELLED) {
-            if(!c.getCapacity().equals(newCapacity)
+            boolean changed=!c.getSectionCode().equalsIgnoreCase(request.sectionCode().trim())
+                    || !java.util.Objects.equals(c.getSectionName(),Text.blankToNull(request.sectionName()))
+                    || !c.getCapacity().equals(request.capacity())
                     || !c.getSubject().getId().equals(subject.getId())
-                    || !c.getSemester().getId().equals(semester.getId())) {
-                throw Text.conflict("Không thể thay đổi thông tin học thuật của lớp đã hoàn thành hoặc bị huỷ");
-            }
+                    || !c.getSemester().getId().equals(semester.getId())
+                    || c.getAttendanceWeight().compareTo(request.attendanceWeight()==null?c.getAttendanceWeight():request.attendanceWeight())!=0
+                    || c.getProcessWeight().compareTo(request.processWeight())!=0
+                    || c.getMidtermWeight().compareTo(request.midtermWeight())!=0
+                    || c.getFinalWeight().compareTo(request.finalWeight())!=0;
+            if(changed) throw Text.conflict("Không thể chỉnh sửa thông tin lớp đã hoàn thành hoặc bị huỷ");
         }
     }
 
-    private void validateStatusTransition(CourseSection c,CourseSection.Status next) {
-        CourseSection.Status current=c.getStatus();
-        boolean allowed=switch(current) {
-            case DRAFT -> next==CourseSection.Status.OPEN || next==CourseSection.Status.CANCELLED;
-            case OPEN -> next==CourseSection.Status.IN_PROGRESS || next==CourseSection.Status.CANCELLED;
-            case IN_PROGRESS -> next==CourseSection.Status.COMPLETED || next==CourseSection.Status.CANCELLED;
-            case COMPLETED, CANCELLED -> false;
-        };
-        if(!allowed) throw Text.conflict("Không thể chuyển trạng thái lớp học phần từ "+current+" sang "+next);
-
-        if(next==CourseSection.Status.IN_PROGRESS) {
-            long sessionCount=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ?",c.getId());
-            if(sessionCount==0) throw Text.conflict("Không thể bắt đầu lớp học phần khi chưa tạo buổi học");
-        }
-        if(next==CourseSection.Status.COMPLETED) {
-            long completed=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ? AND status = 'COMPLETED'",c.getId());
-            if(completed==0) throw Text.conflict("Không thể hoàn thành lớp học phần khi chưa có buổi học nào hoàn thành");
-            long scheduled=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ? AND status = 'SCHEDULED'",c.getId());
-            if(scheduled>0) throw Text.conflict("Chưa thể hoàn thành lớp học phần vì vẫn còn "+scheduled+" buổi học chưa kết thúc");
-            long unfinished=count("SELECT count(*) FROM enrollments WHERE course_section_id = ? AND status IN ('REGISTERED','ACTIVE')",c.getId());
-            if(unfinished>0) throw Text.conflict("Chưa thể hoàn thành lớp học phần vì còn "+unfinished+" đăng ký chưa có kết quả cuối kỳ");
-        }
-        if(next==CourseSection.Status.CANCELLED) {
-            long completedSessions=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ? AND status = 'COMPLETED'",c.getId());
-            long grades=count("SELECT count(*) FROM university_grade_records gr JOIN enrollments e ON e.id=gr.enrollment_id WHERE e.course_section_id = ?",c.getId());
-            long activeEnrollments=count("SELECT count(*) FROM enrollments WHERE course_section_id = ? AND status IN ('REGISTERED','ACTIVE')",c.getId());
-            if(completedSessions>0 || grades>0 || activeEnrollments>0)
-                throw Text.conflict("Không thể huỷ lớp đã có buổi học hoàn thành, điểm số hoặc sinh viên đang đăng ký/học. Hãy xử lý các dữ liệu này trước");
-        }
-    }
-
-    private void requireSectionAccess(Actor actor,Long sectionId) {
-        if(actor.isAdmin()) return;
-        if(actor.teacherId()==null) throw Text.forbidden("Tài khoản chưa gắn hồ sơ giảng viên");
-        long allowed=count("SELECT count(*) FROM teaching_assignments WHERE teacher_id=? AND course_section_id=?",actor.teacherId(),sectionId);
-        if(allowed==0) throw Text.forbidden("Bạn không được phân công lớp học phần này");
-    }
-
-    private long count(String sql,Object... args) {
-        Long value=jdbc.queryForObject(sql,Long.class,args);
-        return value==null?0:value;
-    }
-
-    private CourseSection find(Long id) {
-        return sections.findById(id).orElseThrow(()->Text.notFound("Không tìm thấy lớp học phần"));
-    }
-}
