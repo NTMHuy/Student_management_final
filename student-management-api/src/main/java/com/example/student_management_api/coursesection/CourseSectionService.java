@@ -101,6 +101,13 @@ public class CourseSectionService {
     private void validateEditableMetadata(CourseSection c,Subject subject,Semester semester,Integer newCapacity) {
         boolean hasEnrollments=count("SELECT count(*) FROM enrollments WHERE course_section_id = ?",c.getId())>0;
         boolean hasSessions=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ?",c.getId())>0;
+        if(c.getStatus()==CourseSection.Status.COMPLETED || c.getStatus()==CourseSection.Status.CANCELLED) {
+            boolean changed=!c.getSectionCode().equalsIgnoreCase(c.getSectionCode()==null?"":c.getSectionCode())
+                || !c.getSubject().getId().equals(subject.getId())
+                || !c.getSemester().getId().equals(semester.getId())
+                || !c.getCapacity().equals(newCapacity);
+            if(changed) throw Text.conflict("Không thể chỉnh sửa thông tin lớp đã hoàn thành hoặc bị huỷ");
+        }
         if((!c.getSubject().getId().equals(subject.getId()) || !c.getSemester().getId().equals(semester.getId()))
                 && (hasEnrollments || hasSessions)) {
             throw Text.conflict("Không thể đổi môn học hoặc học kỳ khi lớp đã có đăng ký hoặc buổi học");
@@ -131,6 +138,8 @@ public class CourseSectionService {
             if(sessionCount==0) throw Text.conflict("Không thể bắt đầu lớp học phần khi chưa tạo buổi học");
         }
         if(next==CourseSection.Status.COMPLETED) {
+            long completed=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ? AND status = 'COMPLETED'",c.getId());
+            if(completed==0) throw Text.conflict("Không thể hoàn thành lớp học phần khi chưa có buổi học nào hoàn thành");
             long scheduled=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ? AND status = 'SCHEDULED'",c.getId());
             if(scheduled>0) throw Text.conflict("Chưa thể hoàn thành lớp học phần vì vẫn còn "+scheduled+" buổi học chưa kết thúc");
             long unfinished=count("SELECT count(*) FROM enrollments WHERE course_section_id = ? AND status IN ('REGISTERED','ACTIVE')",c.getId());
@@ -139,7 +148,9 @@ public class CourseSectionService {
         if(next==CourseSection.Status.CANCELLED) {
             long completedSessions=count("SELECT count(*) FROM course_sessions WHERE course_section_id = ? AND status = 'COMPLETED'",c.getId());
             long grades=count("SELECT count(*) FROM university_grade_records gr JOIN enrollments e ON e.id=gr.enrollment_id WHERE e.course_section_id = ?",c.getId());
-            if(completedSessions>0 || grades>0) throw Text.conflict("Không thể huỷ lớp đã có buổi học hoàn thành hoặc điểm số. Hãy xử lý kết quả học tập trước");
+            long activeEnrollments=count("SELECT count(*) FROM enrollments WHERE course_section_id = ? AND status IN ('REGISTERED','ACTIVE')",c.getId());
+            if(completedSessions>0 || grades>0 || activeEnrollments>0)
+                throw Text.conflict("Không thể huỷ lớp đã có buổi học hoàn thành, điểm số hoặc sinh viên đang đăng ký/học. Hãy xử lý các dữ liệu này trước");
         }
     }
 
