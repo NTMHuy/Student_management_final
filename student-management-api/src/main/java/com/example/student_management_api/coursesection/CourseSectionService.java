@@ -132,7 +132,11 @@ public class CourseSectionService {
         if(gradingWeightsChanged) {
             long gradeRecords=count("SELECT count(*) FROM university_grade_records gr JOIN enrollments e ON e.id=gr.enrollment_id WHERE e.course_section_id=?",
                 section.getId());
-            long gradeResults=count("SELECT count(*) FROM university_grade_results WHERE course_section_id=?",section.getId());
+            long gradeResults=count("""
+                SELECT count(*) FROM university_grade_results gr
+                JOIN enrollments e ON e.id=gr.enrollment_id
+                WHERE e.course_section_id=?
+                """,section.getId());
             if(gradeRecords+gradeResults>0) {
                 throw Text.conflict("Không thể thay đổi trọng số khi lớp học phần đã phát sinh điểm. Hãy giữ nguyên cấu hình điểm để bảo toàn kết quả học tập");
             }
