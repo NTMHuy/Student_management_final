@@ -178,9 +178,9 @@ export default function StudentsPage() {
         `Điểm danh dữ liệu cũ: ${check.legacyAttendanceCount}`,
         `Điểm dữ liệu cũ: ${check.legacyGradeCount}`,
         `Vai trò lớp: ${check.classLeadershipCount}`,
-      ].join('\\n');
+      ].join('\n');
       const action = check.canDelete ? 'XÓA VĨNH VIỄN' : 'LƯU TRỮ HỒ SƠ';
-      if (!window.confirm(`${action} sinh viên ${student.fullName} ( ${student.studentCode} )?\\n\\n${details}\\n\\n${check.message}`)) return;
+      if (!window.confirm(`${action} sinh viên ${student.fullName} ( ${student.studentCode} )?\n\n${details}\n\n${check.message}`)) return;
       const result = await apiRequest<{ deleted: boolean; archived: boolean; message: string }>(
         `/api/students/${id}`, { method: 'DELETE' },
       );
