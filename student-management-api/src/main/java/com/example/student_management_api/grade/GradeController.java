@@ -81,7 +81,7 @@ public class GradeController {
             JOIN course_sections cs ON cs.id=e.course_section_id
             JOIN subjects sub ON sub.id=cs.subject_id
             LEFT JOIN university_grade_results r ON r.enrollment_id=e.id
-            WHERE e.course_section_id=? AND e.status IN ('REGISTERED','ACTIVE')
+            WHERE e.course_section_id=? AND e.status IN ('REGISTERED','ACTIVE','COMPLETED','FAILED')
             ORDER BY s.student_code
             """, (rs,n) -> new GradeRow(
                 rs.getLong("enrollment_id"), rs.getLong("student_id"),
