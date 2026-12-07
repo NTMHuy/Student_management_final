@@ -314,3 +314,19 @@ Theo yêu cầu, tạm giữ nguyên Lỗi 1 và 2 (thời điểm điểm danh 
 - `CourseSectionRepository.java`
 
 **Lưu ý:** Các thay đổi đã được commit trực tiếp lên `feature/university-student-management`, nhưng chưa được xác nhận bằng chạy Maven/test tích hợp hoặc thao tác UI thực tế. Không coi Lỗi 3 và 4 là nghiệm thu xong cho đến khi checklist kiểm thử phía trên đạt.
+
+
+## 9. Xử lý xóa và lưu trữ hồ sơ sinh viên (2026-12-07)
+
+- [x] Bổ sung trạng thái hồ sơ đại học `GRADUATED` và `ARCHIVED` bằng migration V14; không thay đổi trạng thái hay dữ liệu cũ.
+- [x] Thêm API `GET /api/students/{id}/deletion-check` để trả số lượng liên kết học vụ trước khi thao tác.
+- [x] Kiểm tra đăng ký học phần, điểm danh/điểm đại học, dữ liệu điểm danh/điểm phổ thông cũ và quan hệ lớp trưởng/lớp phó.
+- [x] Khóa hồ sơ sinh viên trong transaction trước khi kiểm tra và xử lý xóa.
+- [x] `DELETE /api/students/{id}`: chỉ xóa vật lý khi không có liên kết lịch sử; nếu có dữ liệu thì chuyển `ARCHIVED`, không xóa dây chuyền.
+- [x] Chặn chỉnh sửa hồ sơ đã lưu trữ; hỗ trợ trạng thái `GRADUATED`.
+- [x] Frontend hiển thị số lượng liên kết và xác nhận rõ hành động xóa vĩnh viễn hay lưu trữ.
+- [x] Sửa thông báo lỗi ràng buộc dữ liệu; không tuyên bố có audit log khi chưa triển khai audit log riêng.
+- [ ] Chạy Maven test/package và frontend lint/build sau khi pull thay đổi.
+- [ ] Kiểm tra migration V14 trên bản sao database và xác nhận UI/API với hồ sơ có/không có lịch sử.
+
+**Lưu ý:** `ARCHIVED` là trạng thái lưu trữ nghiệp vụ, không phải audit log. Hồ sơ lưu trữ vẫn nằm trong bảng `students`; hiện chưa có màn hình khôi phục hoặc nhật ký ai thực hiện thao tác.
