@@ -340,3 +340,16 @@ Theo yêu cầu, tạm giữ nguyên Lỗi 1 và 2 (thời điểm điểm danh 
 - [ ] Chạy Maven test/package và kiểm tra giao diện bảng điểm với một sinh viên `COMPLETED`, một sinh viên `FAILED` và một sinh viên đang học.
 
 **Phạm vi thay đổi:** chỉ mở rộng danh sách đọc bảng điểm; không thay đổi quy tắc tính điểm, trạng thái đăng ký hoặc quyền ghi điểm.
+
+
+## 11. Siết vòng đời đăng ký học phần và đồng bộ lưu trữ sinh viên (2026-12-07)
+
+- [x] Chỉ cho phép chuyển trạng thái theo luồng: `REGISTERED → ACTIVE/WITHDRAWN`; `ACTIVE → WITHDRAWN/COMPLETED/FAILED`.
+- [x] `WITHDRAWN`, `COMPLETED`, `FAILED` là trạng thái kết thúc; không cho khôi phục hoặc chuyển qua lại. Gửi lại đúng trạng thái hiện tại là thao tác không thay đổi dữ liệu.
+- [x] Chỉ cho phép chốt `COMPLETED/FAILED` khi lớp học phần đang `IN_PROGRESS`; ngăn chốt kết quả trước khi lớp bắt đầu hoặc sau khi đã đóng/hủy.
+- [x] Khóa dòng đăng ký bằng `PESSIMISTIC_WRITE` khi cập nhật trạng thái và xóa để tránh hai thao tác quản trị đồng thời ghi đè trạng thái.
+- [x] Khóa dòng sinh viên trong lúc tạo đăng ký học phần. Cùng cơ chế khóa với thao tác lưu trữ hồ sơ, tránh tạo đăng ký mới đồng thời với việc chuyển sinh viên sang `ARCHIVED`.
+- [ ] Chạy Maven test/package và kiểm tra các chuyển trạng thái hợp lệ/không hợp lệ trên PostgreSQL.
+- [ ] Kiểm tra đồng thời giữa tạo đăng ký và lưu trữ sinh viên bằng transaction riêng.
+
+**Phạm vi:** thay đổi ở backend; chưa thay đổi nhãn hoặc lựa chọn trạng thái trên giao diện. Nếu frontend đang gửi các chuyển trạng thái cũ không còn hợp lệ, cần điều chỉnh sau khi rà soát màn hình quản lý đăng ký.
