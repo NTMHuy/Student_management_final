@@ -82,8 +82,9 @@ public class TeacherService {
     }
 
     /**
-     * Không cho đổi khoa / ngừng công tác khi giảng viên còn là trưởng khoa hoặc còn được phân công
-     * giảng dạy học phần chưa kết thúc thuộc môn của khoa khác.
+     * Bảo vệ tính nhất quán giữa hồ sơ công tác và các phân công còn hiệu lực.
+     * Các lớp DRAFT/OPEN/IN_PROGRESS vẫn là phân công đang hoạt động; chỉ lớp
+     * COMPLETED/CANCELLED mới được xem là đã kết thúc.
      */
     private void requireConsistentWithExistingRoles(Long teacherId, Department newDepartment,
                                                     Teacher.Status newStatus) {
@@ -95,21 +96,31 @@ public class TeacherService {
                         + ". Hãy chỉ định trưởng khoa khác trước khi đổi khoa hoặc ngừng công tác");
             }
         });
-        Integer inGroup = jdbc.queryForObject("""
-                SELECT count(*)
-                FROM teaching_assignments ta
-                JOIN course_sections cs ON cs.id = ta.course_section_id
-                JOIN subjects s ON s.id = cs.subject_id
-                JOIN teachers t ON t.id = ta.teacher_id
-                WHERE ta.teacher_id = ?
-                  AND cs.status NOT IN ('COMPLETED', 'CANCELLED')
-                  AND s.group_id IS NOT NULL AND s.group_id = t.group_id
-                  AND (? <> t.department_id OR ? <> 'ACTIVE')
-                """, Integer.class, teacherId, newDepartment.getId(), newStatus.name());
-        if (inGroup != null && inGroup > 0) {
-            throw Text.conflict("Giảng viên còn được phân công học phần thuộc môn của tổ bộ môn. "
-                    + "Hãy huỷ các phân công đó trước khi đổi khoa hoặc ngừng công tác");
+
+        if (newStatus != Teacher.Status.ACTIVE) {
+            Integer activeTeaching = jdbc.queryForObject("""
+                    SELECT count(*)
+                    FROM teaching_assignments ta
+                    JOIN course_sections cs ON cs.id = ta.course_section_id
+                    WHERE ta.teacher_id = ?
+                      AND cs.status NOT IN ('COMPLETED', 'CANCELLED')
+                    """, Integer.class, teacherId);
+            if (activeTeaching != null && activeTeaching > 0) {
+                throw Text.conflict("Giảng viên còn " + activeTeaching
+                        + " phân công giảng dạy chưa kết thúc. Hãy kết thúc hoặc huỷ các lớp học phần đó trước khi chuyển trạng thái công tác");
+            }
+
+            Integer activeAdvisory = jdbc.queryForObject("""
+                    SELECT count(*)
+                    FROM homeroom_assignments
+                    WHERE teacher_id = ? AND status = 'ACTIVE'
+                    """, Integer.class, teacherId);
+            if (activeAdvisory != null && activeAdvisory > 0) {
+                throw Text.conflict("Giảng viên còn " + activeAdvisory
+                        + " phân công cố vấn học tập đang hoạt động. Hãy kết thúc phân công cố vấn trước khi chuyển trạng thái công tác");
+            }
         }
+
         Integer foreign = jdbc.queryForObject("""
                 SELECT count(*)
                 FROM teaching_assignments ta
@@ -121,7 +132,21 @@ public class TeacherService {
                 """, Integer.class, teacherId, newDepartment.getId());
         if (foreign != null && foreign > 0) {
             throw Text.conflict("Giảng viên còn được phân công lớp học phần của khoa khác. "
-                    + "Hãy huỷ các phân công đó trước khi đổi khoa");
+                    + "Hãy xử lý các phân công đó trước khi đổi khoa");
+        }
+
+        Integer advisoryInOtherDepartment = jdbc.queryForObject("""
+                SELECT count(*)
+                FROM homeroom_assignments ha
+                JOIN student_classes sc ON sc.id = ha.student_class_id
+                JOIN majors m ON m.id = sc.major_id
+                WHERE ha.teacher_id = ?
+                  AND ha.status = 'ACTIVE'
+                  AND m.department_id IS DISTINCT FROM ?
+                """, Integer.class, teacherId, newDepartment.getId());
+        if (advisoryInOtherDepartment != null && advisoryInOtherDepartment > 0) {
+            throw Text.conflict("Giảng viên còn phụ trách lớp cố vấn thuộc khoa khác. "
+                    + "Hãy kết thúc phân công cố vấn đó trước khi đổi khoa");
         }
     }
 
