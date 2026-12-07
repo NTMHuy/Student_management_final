@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 public interface StudentRepository extends JpaRepository<Student, Long> {
@@ -42,7 +43,7 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
           (SELECT COUNT(*) FROM grade_records gr WHERE gr.student_id = :studentId) AS legacy_grades,
           (SELECT COUNT(*) FROM class_leaders cl WHERE cl.student_id = :studentId) AS class_leaderships
         """, nativeQuery = true)
-    DeletionStats getDeletionStats(Long studentId);
+    DeletionStats getDeletionStats(@Param("studentId") Long studentId);
 
     boolean existsByEmailIgnoreCase(String email);
 
