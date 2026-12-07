@@ -34,7 +34,7 @@ public class GradeController {
     public record ScoreValue(Long id, String componentType, Integer attemptNumber,
                              BigDecimal score, String note) {}
     public record GradeRow(Long enrollmentId, Long studentId, String studentCode,
-            String fullName, String sectionCode, String subjectName,
+            String fullName, String sectionCode, String subjectName, String enrollmentStatus,
             List<ScoreValue> scores, BigDecimal processWeight, BigDecimal midtermWeight,
             BigDecimal finalWeight, BigDecimal processAverage, BigDecimal midtermScore,
             BigDecimal finalScore, BigDecimal totalScore,
@@ -56,7 +56,7 @@ public class GradeController {
         calculator.recalculateSection(courseSectionId);
         List<GradeRow> baseRows = jdbc.query("""
             SELECT e.id enrollment_id, s.id student_id, s.student_code, s.full_name,
-                   cs.section_code, sub.name subject_name,
+                   cs.section_code, sub.name subject_name, e.status enrollment_status,
                    cs.process_weight, cs.midterm_weight, cs.final_weight, cs.attendance_weight,
                    r.process_average, r.midterm_score, r.final_score, r.total_score,
                    r.attendance_score, COALESCE(r.exam_banned, FALSE) AS exam_banned,
@@ -86,7 +86,7 @@ public class GradeController {
             """, (rs,n) -> new GradeRow(
                 rs.getLong("enrollment_id"), rs.getLong("student_id"),
                 rs.getString("student_code"), rs.getString("full_name"),
-                rs.getString("section_code"), rs.getString("subject_name"),
+                rs.getString("section_code"), rs.getString("subject_name"), rs.getString("enrollment_status"),
                 List.of(), rs.getBigDecimal("process_weight"), rs.getBigDecimal("midterm_weight"),
                 rs.getBigDecimal("final_weight"), rs.getBigDecimal("process_average"),
                 rs.getBigDecimal("midterm_score"), rs.getBigDecimal("final_score"),
@@ -115,7 +115,7 @@ public class GradeController {
             }, enrollmentIds.toArray());
         List<GradeRow> rows = baseRows.stream().map(row -> new GradeRow(
             row.enrollmentId(), row.studentId(), row.studentCode(), row.fullName(),
-            row.sectionCode(), row.subjectName(),
+            row.sectionCode(), row.subjectName(), row.enrollmentStatus(),
             scoresByEnrollment.getOrDefault(row.enrollmentId(), List.of()),
             row.processWeight(), row.midtermWeight(), row.finalWeight(),
             row.processAverage(), row.midtermScore(), row.finalScore(), row.totalScore(),
