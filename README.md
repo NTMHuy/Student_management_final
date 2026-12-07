@@ -330,3 +330,13 @@ Theo yêu cầu, tạm giữ nguyên Lỗi 1 và 2 (thời điểm điểm danh 
 - [ ] Kiểm tra migration V14 trên bản sao database và xác nhận UI/API với hồ sơ có/không có lịch sử.
 
 **Lưu ý:** `ARCHIVED` là trạng thái lưu trữ nghiệp vụ, không phải audit log. Hồ sơ lưu trữ vẫn nằm trong bảng `students`; hiện chưa có màn hình khôi phục hoặc nhật ký ai thực hiện thao tác.
+
+
+## 10. Sửa lỗi hiển thị bảng điểm sau khi kết thúc học phần (2026-12-07)
+
+- [x] Sửa truy vấn `GET /api/grades?courseSectionId=...` để tiếp tục trả về sinh viên có đăng ký `COMPLETED` và `FAILED`, không chỉ `REGISTERED/ACTIVE`.
+- [x] Giữ nguyên điều kiện của API ghi điểm và ghi đè cấm thi: chỉ cho phép đăng ký còn hiệu lực (`REGISTERED/ACTIVE`), do đó hồ sơ điểm cuối kỳ được xem lại nhưng không thể sửa sau khi kết thúc.
+- [x] `GradeCalculator.recalculateSection()` đã tính lại cho cả bốn trạng thái; truy vấn bảng điểm hiện đồng bộ với phạm vi tính toán.
+- [ ] Chạy Maven test/package và kiểm tra giao diện bảng điểm với một sinh viên `COMPLETED`, một sinh viên `FAILED` và một sinh viên đang học.
+
+**Phạm vi thay đổi:** chỉ mở rộng danh sách đọc bảng điểm; không thay đổi quy tắc tính điểm, trạng thái đăng ký hoặc quyền ghi điểm.
