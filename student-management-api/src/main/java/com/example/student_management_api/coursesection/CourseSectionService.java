@@ -118,10 +118,24 @@ public class CourseSectionService {
             Subject subject,Semester semester,BigDecimal attendance) {
         boolean hasEnrollments=count("SELECT count(*) FROM enrollments WHERE course_section_id=?",section.getId())>0;
         boolean hasSessions=count("SELECT count(*) FROM course_sessions WHERE course_section_id=?",section.getId())>0;
+        boolean hasAssignments=count("SELECT count(*) FROM teaching_assignments WHERE course_section_id=?",section.getId())>0;
         boolean academicIdentityChanged=!section.getSubject().getId().equals(subject.getId())
             || !section.getSemester().getId().equals(semester.getId());
-        if(academicIdentityChanged && (hasEnrollments || hasSessions)) {
-            throw Text.conflict("Không thể đổi môn học hoặc học kỳ khi lớp đã có đăng ký hoặc buổi học");
+        if(academicIdentityChanged && (hasEnrollments || hasSessions || hasAssignments)) {
+            throw Text.conflict("Không thể đổi môn học hoặc học kỳ khi lớp đã có đăng ký, buổi học hoặc phân công giảng dạy");
+        }
+
+        boolean gradingWeightsChanged=section.getAttendanceWeight().compareTo(attendance)!=0
+            || section.getProcessWeight().compareTo(request.processWeight())!=0
+            || section.getMidtermWeight().compareTo(request.midtermWeight())!=0
+            || section.getFinalWeight().compareTo(request.finalWeight())!=0;
+        if(gradingWeightsChanged) {
+            long gradeRecords=count("SELECT count(*) FROM university_grade_records gr JOIN enrollments e ON e.id=gr.enrollment_id WHERE e.course_section_id=?",
+                section.getId());
+            long gradeResults=count("SELECT count(*) FROM university_grade_results WHERE course_section_id=?",section.getId());
+            if(gradeRecords+gradeResults>0) {
+                throw Text.conflict("Không thể thay đổi trọng số khi lớp học phần đã phát sinh điểm. Hãy giữ nguyên cấu hình điểm để bảo toàn kết quả học tập");
+            }
         }
 
         long occupied=count("SELECT count(*) FROM enrollments WHERE course_section_id=? AND status IN ('REGISTERED','ACTIVE')",
