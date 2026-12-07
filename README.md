@@ -275,3 +275,42 @@ Do not assume a command passed merely because it is listed here; record the actu
 
 **Current next step:** verify the latest branch locally (backend build/tests and frontend typecheck/build), then fix any integration failures before expanding the next module review.
 - [x] Teacher status editable in the teacher form (active / leave / maternity / transferred; V13 adds MATERNITY); dean can be cleared (`clearHeadTeacher`); header bell shows an empty panel and the fake role switcher was removed (role comes from the account).
+
+
+## 8. Cập nhật xử lý Giai đoạn 1 — Lỗi 3 và 4 (2026-12-07)
+
+Theo yêu cầu, tạm giữ nguyên Lỗi 1 và 2 (thời điểm điểm danh và sửa điểm danh sau khi buổi học hoàn thành), không chỉnh sửa hai phần này.
+
+### Lỗi 3 — Vòng đời lớp học phần
+
+- [x] Thêm kiểm soát chuyển trạng thái tại backend:
+  - `DRAFT → OPEN` hoặc `DRAFT → CANCELLED`.
+  - `OPEN → IN_PROGRESS` hoặc `OPEN → CANCELLED`.
+  - `IN_PROGRESS → COMPLETED` hoặc `IN_PROGRESS → CANCELLED`.
+  - `COMPLETED` và `CANCELLED` là trạng thái kết thúc, không được mở lại.
+- [x] Không cho chuyển sang `IN_PROGRESS` nếu chưa có buổi học hợp lệ.
+- [x] Không cho chuyển sang `COMPLETED` nếu chưa có buổi học hoàn thành, còn buổi `SCHEDULED`, hoặc còn đăng ký `REGISTERED/ACTIVE`.
+- [x] Hủy các buổi học còn `SCHEDULED` trong cùng transaction khi hủy lớp; từ chối hủy nếu đã có buổi hoàn thành, điểm số hoặc sinh viên đang đăng ký/học.
+- [x] Khóa dòng lớp học phần khi cập nhật/xóa để tránh hai thao tác quản trị đồng thời vượt qua kiểm tra.
+- [x] Không cho giảm sức chứa thấp hơn số đăng ký đang chiếm chỗ.
+- [x] Không cho đổi môn/học kỳ khi đã có đăng ký, buổi học hoặc phân công; không cho đổi trọng số sau khi phát sinh điểm.
+- [x] Không cho xóa lớp học phần đã có buổi học, đăng ký hoặc phân công; hướng người quản trị dùng trạng thái hủy.
+- [ ] Backend compile/test và kiểm thử chuyển trạng thái trên PostgreSQL: pending.
+- [ ] Kiểm thử UI Admin tạo lớp, mở đăng ký, bắt đầu, hoàn thành, hủy: pending.
+
+### Lỗi 4 — Scope API lớp học phần theo vai trò
+
+- [x] `GET /api/course-sections`: Admin xem toàn bộ; Giảng viên chỉ xem lớp có teaching assignment của chính mình.
+- [x] `GET /api/course-sections/{id}`: kiểm tra quyền truy cập theo phân công ở backend; không dựa vào ẩn/hiện giao diện.
+- [x] Truy vấn lọc/tìm kiếm được chuyển xuống repository và thực hiện bằng điều kiện `EXISTS` trên `teaching_assignments`.
+- [x] Các API tạo/sửa/xóa tiếp tục yêu cầu Admin.
+- [ ] Kiểm thử API bằng hai tài khoản Giảng viên A/B và Admin: pending.
+- [ ] Kiểm tra tương thích frontend và các màn hình hiện gọi `/api/course-sections`: pending.
+
+### Files đã cập nhật
+
+- `CourseSectionService.java`
+- `CourseSectionController.java`
+- `CourseSectionRepository.java`
+
+**Lưu ý:** Các thay đổi đã được commit trực tiếp lên `feature/university-student-management`, nhưng chưa được xác nhận bằng chạy Maven/test tích hợp hoặc thao tác UI thực tế. Không coi Lỗi 3 và 4 là nghiệm thu xong cho đến khi checklist kiểm thử phía trên đạt.
