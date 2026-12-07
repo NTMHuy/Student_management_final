@@ -37,6 +37,13 @@ public class CourseSessionController {
         return service.create(actors.from(jwt), request);
     }
 
+    @PostMapping("/bulk")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<CourseSessionResponse> createBulk(@AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody List<@Valid CourseSessionRequest> requests) {
+        return service.createBulk(actors.from(jwt), requests);
+    }
+
     @PutMapping("/{id}")
     public CourseSessionResponse update(@AuthenticationPrincipal Jwt jwt,
                                         @PathVariable Long id,
