@@ -142,24 +142,26 @@ export default function SessionsPanel({ section, onClose }: { section: CourseSec
       return;
     }
     setSaving(true);
-    const failures: string[] = [];
-    let created = 0;
-    for (let i = 0; i < count; i++) {
-      const date = addDays(bulk.firstDate, 7 * i);
-      try {
-        await apiRequest(API_ENDPOINTS.courseSessions, {
-          method: 'POST',
-          body: payload({ sessionDate: date, startTime: bulk.startTime, endTime: bulk.endTime, room: bulk.room, status: 'scheduled' }),
-        });
-        created++;
-      } catch (err) {
-        failures.push(`${date}: ${errorMessage(err, 'lỗi không xác định')}`);
-      }
+    try {
+      const requests = Array.from({ length: count }, (_, i) => payload({
+        sessionDate: addDays(bulk.firstDate, 7 * i),
+        startTime: bulk.startTime,
+        endTime: bulk.endTime,
+        room: bulk.room,
+        status: 'scheduled',
+      }));
+      await apiRequest<CourseSession[]>(`${API_ENDPOINTS.courseSessions}/bulk`, {
+        method: 'POST',
+        body: requests,
+      });
+      setNotice(`Đã tạo thành công ${count} buổi học. Không có buổi nào bị bỏ sót.`);
+      setBulkOpen(false);
+      await load();
+    } catch (err) {
+      setError(errorMessage(err, 'Không thể tạo lịch học. Toàn bộ đợt tạo đã bị huỷ nếu có buổi không hợp lệ.'));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    setNotice(`Đã tạo ${created}/${count} buổi học.`);
-    if (failures.length) setError(`Không tạo được ${failures.length} buổi:\n${failures.join('\n')}`);
-    await load();
   };
 
   const weekdayHint = bulk.firstDate ? `Lặp lại vào ${WEEKDAYS[parseDate(bulk.firstDate).getDay()]} hằng tuần` : 'Chọn ngày đầu để lặp theo tuần';
