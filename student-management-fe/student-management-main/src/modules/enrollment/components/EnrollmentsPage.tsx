@@ -14,6 +14,11 @@ import {
 } from '../types';
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
+const allowedEnrollmentStatuses = (status: string) => {
+  if (status === 'registered') return ['registered', 'active', 'withdrawn'];
+  if (status === 'active') return ['active', 'withdrawn', 'completed', 'failed'];
+  return [status];
+};
 
 export default function EnrollmentsPage() {
   const { role, isLoading: authLoading } = useAuth();
@@ -316,14 +321,14 @@ export default function EnrollmentsPage() {
                         <td className="p-3">
                           <select
                             value={r.status}
-                            disabled={busyId === r.id || r.status === 'withdrawn'}
+                            disabled={busyId === r.id || ['withdrawn', 'completed', 'failed'].includes(r.status)}
                             onChange={(e) => void changeStatus(r, e.target.value)}
                             className="rounded-lg bg-surface-container-low p-2 text-sm disabled:opacity-60"
                             aria-label={`Trạng thái đăng ký của ${r.studentName}`}
                           >
-                            {Object.entries(ENROLLMENT_STATUS_LABEL).map(([value, label]) => (
+                            {allowedEnrollmentStatuses(r.status).map((value) => (
                               <option key={value} value={value}>
-                                {label}
+                                {ENROLLMENT_STATUS_LABEL[value]}
                               </option>
                             ))}
                           </select>
