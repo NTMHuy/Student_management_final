@@ -17,7 +17,7 @@ interface Student {
   email: string;
   phone: string;
   notes?: string | null;
-  status: 'active' | 'suspended' | 'transferred';
+  status: 'active' | 'suspended' | 'transferred' | 'graduated' | 'archived';
 }
 interface StudentClass {
   id: string;
@@ -158,15 +158,36 @@ export default function StudentsPage() {
   };
 
   const remove = async (student: Student) => {
-    if (!window.confirm(`Xóa hồ sơ sinh viên ${student.fullName}? Thao tác này không thể hoàn tác.`)) return;
     setError('');
     try {
-      await apiRequest<void>(`/api/students/${encodeURIComponent(student.id)}`, { method: 'DELETE' });
+      const id = encodeURIComponent(student.id);
+      const check = await apiRequest<{
+        canDelete: boolean;
+        enrollmentCount: number;
+        universityAttendanceCount: number;
+        universityGradeCount: number;
+        legacyAttendanceCount: number;
+        legacyGradeCount: number;
+        classLeadershipCount: number;
+        message: string;
+      }>(`/api/students/${id}/deletion-check`);
+      const details = [
+        `Đăng ký học phần: ${check.enrollmentCount}`,
+        `Điểm danh đại học: ${check.universityAttendanceCount}`,
+        `Điểm đại học: ${check.universityGradeCount}`,
+        `Điểm danh dữ liệu cũ: ${check.legacyAttendanceCount}`,
+        `Điểm dữ liệu cũ: ${check.legacyGradeCount}`,
+        `Vai trò lớp: ${check.classLeadershipCount}`,
+      ].join('\\n');
+      const action = check.canDelete ? 'XÓA VĨNH VIỄN' : 'LƯU TRỮ HỒ SƠ';
+      if (!window.confirm(`${action} sinh viên ${student.fullName} ( ${student.studentCode} )?\\n\\n${details}\\n\\n${check.message}`)) return;
+      const result = await apiRequest<{ deleted: boolean; archived: boolean; message: string }>(
+        `/api/students/${id}`, { method: 'DELETE' },
+      );
+      window.alert(result.message);
       await load();
     } catch (e) {
-      setError(e instanceof Error
-        ? e.message
-        : 'Không thể xóa sinh viên. Sinh viên có dữ liệu học vụ liên quan có thể không được phép xóa.');
+      setError(e instanceof Error ? e.message : 'Không thể xử lý hồ sơ sinh viên.');
     }
   };
 
@@ -239,7 +260,7 @@ export default function StudentsPage() {
               className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm">
               <option value="active">Đang học</option>
               <option value="suspended">Bảo lưu</option>
-              <option value="transferred">Đã chuyển</option>
+              <option value="transferred">Đã chuyển</option>\n              <option value="graduated">Đã tốt nghiệp</option>
             </select>
           </label>
           <label className="text-xs font-medium sm:col-span-2 lg:col-span-3">Ghi chú
@@ -284,11 +305,11 @@ export default function StudentsPage() {
                     <td className="p-3">{student.majorName}</td>
                     <td className="p-3">{student.email || '—'}</td>
                     <td className="whitespace-nowrap p-3">
-                      {student.status === 'active' ? 'Đang học' : student.status === 'suspended' ? 'Bảo lưu' : 'Đã chuyển'}
+                      {student.status === 'active' ? 'Đang học' : student.status === 'suspended' ? 'Bảo lưu' : student.status === 'transferred' ? 'Đã chuyển' : student.status === 'graduated' ? 'Đã tốt nghiệp' : 'Đã lưu trữ'}
                     </td>
                     <td className="whitespace-nowrap p-3">
                       <div className="flex gap-1">
-                        <button type="button" onClick={() => startEdit(student)} title="Chỉnh sửa sinh viên" aria-label={`Chỉnh sửa ${student.fullName}`}
+                        <button type="button" onClick={() => startEdit(student)} disabled={student.status === 'archived'} title="Chỉnh sửa sinh viên" aria-label={`Chỉnh sửa ${student.fullName}`}
                           className="rounded-lg p-2 text-primary hover:bg-surface-container">
                           <Pencil className="h-4 w-4" />
                         </button>
