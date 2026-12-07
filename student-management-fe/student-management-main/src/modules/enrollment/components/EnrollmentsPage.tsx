@@ -335,10 +335,10 @@ export default function EnrollmentsPage() {
                         </td>
                         <td className="p-3">
                           <button
-                            disabled={busyId === r.id}
+                            disabled={busyId === r.id || r.status !== 'registered'}
                             onClick={() => remove(r)}
                             className="p-2 rounded-lg text-error hover:bg-error-container disabled:opacity-50"
-                            title="Xoá đăng ký"
+                            title={r.status === 'registered' ? 'Xoá đăng ký nhầm' : 'Chỉ đăng ký chưa bắt đầu mới được xoá; hãy chuyển trạng thái nếu cần'}
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
