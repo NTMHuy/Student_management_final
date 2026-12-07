@@ -106,7 +106,7 @@ public class EnrollmentService {
         if (request == null || request.studentId() == null || request.courseSectionId() == null) {
             throw Text.badRequest("Vui lòng chọn sinh viên và lớp học phần");
         }
-        Student student = students.findWithStudentClassById(request.studentId())
+        Student student = students.findWithStudentClassByIdForUpdate(request.studentId())
             .orElseThrow(() -> Text.badRequest("Sinh viên không tồn tại"));
         if (student.getStudentClass() == null) {
             throw Text.conflict("Chỉ được đăng ký sinh viên thuộc hệ đào tạo đại học");
@@ -164,18 +164,26 @@ public class EnrollmentService {
     @Transactional
     public EnrollmentResponse updateStatus(Actor actor, Long id, String status) {
         actor.requireAdmin();
-        Enrollment enrollment = find(id);
+        Enrollment enrollment = enrollments.findByIdForUpdate(id)
+            .orElseThrow(() -> Text.notFound("Không tìm thấy đăng ký học phần"));
         Enrollment.Status next = Text.parseEnum(
             Enrollment.Status.class, status, "Trạng thái đăng ký học phần không hợp lệ");
         if (next == null) throw Text.badRequest("Vui lòng cung cấp trạng thái mới");
-        if (enrollment.getStatus() == Enrollment.Status.WITHDRAWN
-                && next != Enrollment.Status.WITHDRAWN) {
-            throw Text.conflict("Không thể khôi phục đăng ký đã rút; hãy tạo đăng ký mới theo quy trình");
+        Enrollment.Status current = enrollment.getStatus();
+        if (current == next) return EnrollmentResponse.from(enrollment);
+
+        boolean allowed = switch (current) {
+            case REGISTERED -> next == Enrollment.Status.ACTIVE || next == Enrollment.Status.WITHDRAWN;
+            case ACTIVE -> next == Enrollment.Status.WITHDRAWN
+                    || next == Enrollment.Status.COMPLETED || next == Enrollment.Status.FAILED;
+            case WITHDRAWN, COMPLETED, FAILED -> false;
+        };
+        if (!allowed) {
+            throw Text.conflict("Không thể chuyển trạng thái đăng ký từ " + current + " sang " + next);
         }
-        boolean wasFinal = enrollment.getStatus() == Enrollment.Status.COMPLETED
-                || enrollment.getStatus() == Enrollment.Status.FAILED;
-        if (wasFinal && CAPACITY_STATUSES.contains(next)) {
-            throw Text.conflict("Không thể mở lại đăng ký đã có kết quả cuối kỳ (hoàn thành/không đạt)");
+        if ((next == Enrollment.Status.COMPLETED || next == Enrollment.Status.FAILED)
+                && enrollment.getCourseSection().getStatus() != CourseSection.Status.IN_PROGRESS) {
+            throw Text.conflict("Chỉ được chốt kết quả sinh viên khi lớp học phần đang diễn ra");
         }
         if (next == Enrollment.Status.WITHDRAWN) enrollment.setWithdrawnAt(Instant.now());
         else enrollment.setWithdrawnAt(null);
@@ -185,7 +193,8 @@ public class EnrollmentService {
 
     @Transactional
     public void delete(Actor actor, Long id) {
-        Enrollment enrollment = find(id);
+        Enrollment enrollment = enrollments.findByIdForUpdate(id)
+            .orElseThrow(() -> Text.notFound("Không tìm thấy đăng ký học phần"));
         if (!actor.isAdmin()) {
             // Giảng viên chỉ gỡ được đăng ký nhầm trong lớp mình phụ trách: còn ở trạng thái "đã đăng ký"
             // và chưa có điểm danh hoặc điểm số. Muốn rút sinh viên đã học thì nhờ quản trị viên.
