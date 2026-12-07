@@ -22,7 +22,7 @@ export const useGrades=()=>{
   if(score!==null&&(!Number.isFinite(score)||score<0||score>10))return;
   setIsDirty(true);
   setRecords(prev=>prev.map(r=>{
-   if(r.enrollmentId!==enrollmentId)return r;
+   if(r.enrollmentId!==enrollmentId||!(r.enrollmentStatus==='REGISTERED'||r.enrollmentStatus==='ACTIVE'))return r;
    const found=r.scores.some(s=>s.componentType===type&&s.attemptNumber===attempt);
    const scores:GradeScore[]=found?r.scores.map(s=>s.componentType===type&&s.attemptNumber===attempt?{...s,score}:s):[...r.scores,{id:null,componentType:type,attemptNumber:attempt,score,note:null}];
    const process=scores.filter(s=>s.componentType==="PROCESS"&&s.score!==null).map(s=>s.score as number);
@@ -32,7 +32,7 @@ export const useGrades=()=>{
   }));
  };
  const addProcessAttempt=(enrollmentId:number)=>{
-  setIsDirty(true);setRecords(prev=>prev.map(r=>r.enrollmentId!==enrollmentId?r:{...r,scores:[...r.scores,{id:null,componentType:"PROCESS" as const,attemptNumber:Math.max(0,...r.scores.filter(s=>s.componentType==="PROCESS").map(s=>s.attemptNumber))+1,score:null,note:null}]}));
+  setRecords(prev=>{const target=prev.find(r=>r.enrollmentId===enrollmentId);if(!target||!(target.enrollmentStatus==='REGISTERED'||target.enrollmentStatus==='ACTIVE'))return prev;setIsDirty(true);return prev.map(r=>r.enrollmentId!==enrollmentId?r:{...r,scores:[...r.scores,{id:null,componentType:"PROCESS" as const,attemptNumber:Math.max(0,...r.scores.filter(s=>s.componentType==="PROCESS").map(s=>s.attemptNumber))+1,score:null,note:null}]});
  };
  const saveGrades=async()=>{setIsSaving(true);try{await gradeService.saveAllGrades(filters,records);setIsDirty(false);await fetchRecords()}finally{setIsSaving(false)}};
  const overrideExamBan=async(enrollmentId:number,choice:ExamBanChoice,note:string)=>{await gradeService.overrideExamBan(enrollmentId,choice,note);await fetchRecords()};
