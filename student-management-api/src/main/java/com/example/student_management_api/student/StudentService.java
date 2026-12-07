@@ -12,12 +12,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Quản lý hồ sơ sinh viên đại học.
- * Hồ sơ phổ thông cũ được giữ lại trong giai đoạn chuyển đổi và không xuất hiện
- * trong các API quản lý sinh viên đại học cho đến khi được chuyển đổi rõ ràng.
+ * Hồ sơ có lịch sử học tập được lưu trữ thay vì xóa vật lý.
  */
 @Service
 @Transactional(readOnly = true)
 public class StudentService {
+
+    public record DeletionCheck(
+            boolean canDelete,
+            long enrollmentCount,
+            long universityAttendanceCount,
+            long universityGradeCount,
+            long legacyAttendanceCount,
+            long legacyGradeCount,
+            long classLeadershipCount,
+            String message) {}
+
+    public record DeleteResult(boolean deleted, boolean archived, String message) {}
 
     private final StudentRepository students;
     private final StudentClassRepository studentClasses;
@@ -35,7 +46,6 @@ public class StudentService {
         Student.Status st = Text.parseEnum(Student.Status.class, status, "Trạng thái không hợp lệ");
 
         return students.findAllByOrderByStudentCode().stream()
-                // Không đưa hồ sơ K-12 còn class_id nhưng chưa có student_class_id vào API đại học.
                 .filter(s -> s.getStudentClass() != null)
                 .filter(s -> q.isEmpty()
                         || Text.containsIgnoreCase(s.getStudentCode(), q)
@@ -66,7 +76,6 @@ public class StudentService {
 
         Student student = new Student();
         apply(student, request, target);
-        // Mã tạm đáp ứng NOT NULL/UNIQUE trước khi lấy ID sinh tự động.
         student.setStudentCode("TMP-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
         students.saveAndFlush(student);
         student.setStudentCode(String.format("SV%06d", student.getId()));
@@ -76,21 +85,62 @@ public class StudentService {
     @Transactional
     public StudentResponse update(Actor actor, Long id, StudentRequest request) {
         actor.requireAdmin();
-        Student student = students.findWithStudentClassById(id)
+        Student student = students.findWithStudentClassByIdForUpdate(id)
                 .filter(s -> s.getStudentClass() != null)
                 .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
+        if (student.getStatus() == Student.Status.ARCHIVED) {
+            throw Text.conflict("Hồ sơ đã lưu trữ, không thể chỉnh sửa");
+        }
         StudentClass target = resolveStudentClass(request.studentClassId());
         apply(student, request, target);
         return StudentResponse.from(student);
     }
 
-    @Transactional
-    public void delete(Actor actor, Long id) {
+    public DeletionCheck deletionCheck(Actor actor, Long id) {
         actor.requireAdmin();
         Student student = students.findWithStudentClassById(id)
                 .filter(s -> s.getStudentClass() != null)
                 .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
-        students.delete(student);
+        return toDeletionCheck(students.getDeletionStats(student.getId()));
+    }
+
+    @Transactional
+    public DeleteResult delete(Actor actor, Long id) {
+        actor.requireAdmin();
+        Student student = students.findWithStudentClassByIdForUpdate(id)
+                .filter(s -> s.getStudentClass() != null)
+                .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
+
+        DeletionCheck check = toDeletionCheck(students.getDeletionStats(id));
+        if (check.canDelete()) {
+            students.delete(student);
+            return new DeleteResult(true, false, "Đã xóa hồ sơ sinh viên vì chưa phát sinh dữ liệu học tập hoặc liên kết lịch sử.");
+        }
+
+        if (student.getStatus() != Student.Status.ARCHIVED) {
+            student.setStatus(Student.Status.ARCHIVED);
+        }
+        return new DeleteResult(false, true,
+                "Sinh viên đã có dữ liệu học tập hoặc liên kết lịch sử. Hệ thống giữ nguyên hồ sơ và chuyển sang trạng thái lưu trữ.");
+    }
+
+    private DeletionCheck toDeletionCheck(StudentRepository.DeletionStats stats) {
+        long enrollments = value(stats.getEnrollments());
+        long attendance = value(stats.getUniversityAttendance());
+        long grades = value(stats.getUniversityGrades());
+        long legacyAttendance = value(stats.getLegacyAttendance());
+        long legacyGrades = value(stats.getLegacyGrades());
+        long leaderships = value(stats.getClassLeaderships());
+        boolean canDelete = enrollments + attendance + grades + legacyAttendance + legacyGrades + leaderships == 0;
+        String message = canDelete
+                ? "Sinh viên chưa có dữ liệu học tập liên quan; có thể xóa vật lý."
+                : "Sinh viên đã có dữ liệu liên quan; chỉ được lưu trữ để bảo toàn lịch sử.";
+        return new DeletionCheck(canDelete, enrollments, attendance, grades,
+                legacyAttendance, legacyGrades, leaderships, message);
+    }
+
+    private long value(Long value) {
+        return value == null ? 0L : value;
     }
 
     private StudentClass resolveStudentClass(Long id) {
@@ -116,6 +166,9 @@ public class StudentService {
 
         Student.Status status = Text.parseEnum(
                 Student.Status.class, request.status(), "Trạng thái không hợp lệ");
+        if (status == Student.Status.ARCHIVED) {
+            throw Text.badRequest("Không thể tự đặt trạng thái lưu trữ từ biểu mẫu; hãy dùng chức năng lưu trữ hồ sơ");
+        }
 
         student.setFullName(request.fullName().trim());
         student.setDateOfBirth(request.dateOfBirth());
