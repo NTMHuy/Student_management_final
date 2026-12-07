@@ -23,7 +23,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "students")
 public class Student {
 
-    public enum Status { ACTIVE, SUSPENDED, TRANSFERRED }
+    public enum Status { ACTIVE, SUSPENDED, TRANSFERRED, GRADUATED, ARCHIVED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
