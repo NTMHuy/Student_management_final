@@ -20,6 +20,7 @@ export const useGrades=()=>{
  const updateScore=(enrollmentId:number,type:GradeComponent,attempt:number,value:string)=>{
   const clean=value.replace(",",".").trim(),score=clean===""?null:Number(clean);
   if(score!==null&&(!Number.isFinite(score)||score<0||score>10))return;
+  if(!records.some(r=>r.enrollmentId===enrollmentId&&(r.enrollmentStatus==='REGISTERED'||r.enrollmentStatus==='ACTIVE')))return;
   setIsDirty(true);
   setRecords(prev=>prev.map(r=>{
    if(r.enrollmentId!==enrollmentId||!(r.enrollmentStatus==='REGISTERED'||r.enrollmentStatus==='ACTIVE'))return r;
