@@ -5,6 +5,7 @@ import com.example.student_management_api.common.Text;
 import com.example.student_management_api.teacher.Teacher;
 import com.example.student_management_api.teacher.TeacherRepository;
 import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,10 +14,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepartmentService {
     private final DepartmentRepository departments;
     private final TeacherRepository teachers;
+    private final JdbcTemplate jdbc;
 
-    public DepartmentService(DepartmentRepository departments, TeacherRepository teachers) {
+    public DepartmentService(DepartmentRepository departments, TeacherRepository teachers, JdbcTemplate jdbc) {
         this.departments = departments;
         this.teachers = teachers;
+        this.jdbc = jdbc;
     }
 
     public List<DepartmentResponse> list(String search) {
@@ -57,12 +60,23 @@ public class DepartmentService {
             if (!existing.getId().equals(selfId)) throw Text.conflict("Mã khoa đã tồn tại");
         });
         Department.Status status = Text.parseEnum(Department.Status.class, r.status(), "Trạng thái khoa không hợp lệ");
+        String newName = r.name().trim();
+        boolean renamed = selfId != null && d.getName() != null && !d.getName().equals(newName);
         d.setDepartmentCode(code);
-        d.setName(r.name().trim());
+        d.setName(newName);
         d.setDescription(Text.blankToNull(r.description()));
         if (status != null) d.setStatus(status);
-        // headTeacherId vắng mặt = giữ nguyên trưởng khoa hiện tại (giao diện cũ chưa gửi trường này).
-        if (r.headTeacherId() != null) d.setHeadTeacherId(resolveHead(r.headTeacherId(), selfId));
+        // headTeacherId vắng mặt = giữ nguyên trưởng khoa hiện tại; clearHead = true để bỏ chỉ định.
+        if (selfId != null && Boolean.TRUE.equals(r.clearHead())) {
+            d.setHeadTeacherId(null);
+        } else if (r.headTeacherId() != null) {
+            d.setHeadTeacherId(resolveHead(r.headTeacherId(), selfId));
+        }
+        if (renamed) {
+            // Hồ sơ giảng viên lưu thêm tên khoa dạng chữ (teachers.department): đổi tên khoa thì đồng bộ lại,
+            // nếu không giảng viên sẽ bị lệch tên và không còn hiện trong danh sách chọn trưởng khoa.
+            jdbc.update("UPDATE teachers SET department = ? WHERE department_id = ?", newName, selfId);
+        }
     }
 
     /**

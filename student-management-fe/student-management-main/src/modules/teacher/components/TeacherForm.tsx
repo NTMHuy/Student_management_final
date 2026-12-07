@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Teacher, TeacherFormData } from '../types';
+import { Teacher, TeacherFormData, TeacherStatus } from '../types';
+import { TEACHER_STATUS_OPTIONS } from '../constants';
 import { X, Save, UserPlus, ChevronDown } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
 
@@ -22,6 +23,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
     fullName: '',
     gender: 'male',
     dateOfBirth: '1985-06-20',
+    status: 'active',
     phone: '',
     email: '',
     department: '',
@@ -31,6 +33,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
     notes: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [departmentsLoading, setDepartmentsLoading] = useState(false);
   const [departmentsError, setDepartmentsError] = useState('');
@@ -56,6 +59,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
+    setSubmitError('');
     if (initialData) {
       setFormData({
         fullName: initialData.fullName,
@@ -66,7 +70,8 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
         department: initialData.department,
         degree: initialData.degree || 'Thạc sĩ',
         titleRole: initialData.titleRole,
-        subjectTaught: '',
+        subjectTaught: initialData.subjectTaught || '',
+        status: initialData.status || 'active',
         notes: initialData.notes || '',
       });
     } else {
@@ -81,6 +86,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
         titleRole: 'Giảng viên',
         subjectTaught: '',
         notes: '',
+        status: 'active',
       });
     }
   }, [initialData, isOpen]);
@@ -88,9 +94,13 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSubmitError('');
     try {
       await onSubmit(formData);
       onClose();
+    } catch (error) {
+      // Hiện lỗi từ máy chủ (ví dụ: giảng viên đang là trưởng khoa nên chưa thể cho nghỉ công tác).
+      setSubmitError(error instanceof Error ? error.message : 'Không thể lưu hồ sơ giảng viên.');
     } finally {
       setIsSubmitting(false);
     }
@@ -150,7 +160,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                 <input
                   type="text"
                   readOnly
-                  value={initialData?.teacherCode || 'GV-1009'}
+                  value={initialData?.teacherCode || 'Tự động tạo khi lưu'}
                   className="w-full h-11 px-3.5 bg-surface-container text-primary font-mono text-xs font-semibold rounded-xl outline-none cursor-not-allowed border border-outline-variant/30"
                 />
               </div>
@@ -317,6 +327,31 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
 
             </div>
 
+            {/* Trạng thái công tác */}
+            <div>
+              <label className="block text-xs font-semibold text-on-surface mb-1">
+                Trạng thái công tác
+              </label>
+              <div className="relative">
+                <select
+                  value={formData.status || 'active'}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value as TeacherStatus })}
+                  className="w-full h-11 pl-3 pr-8 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl appearance-none outline-none focus:ring-2 focus:ring-secondary/20 cursor-pointer"
+                >
+                  {TEACHER_STATUS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 text-outline w-[18px] h-[18px] pointer-events-none" />
+              </div>
+              {formData.status && formData.status !== 'active' && (
+                <p className="mt-1 text-[11px] text-on-surface-variant">
+                  Giảng viên không ở trạng thái &quot;Đang công tác&quot; sẽ không được phân công mới. Nếu đang là trưởng khoa, tổ trưởng,
+                  cố vấn học tập hoặc còn dạy học phần, hệ thống sẽ yêu cầu bàn giao trước khi lưu.
+                </p>
+              )}
+            </div>
+
             {/* Ghi chú thêm */}
             <div>
               <label className="block text-xs font-semibold text-on-surface mb-1">
@@ -332,6 +367,9 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
             </div>
           </form>
 
+          {submitError && (
+            <p role="alert" className="mx-6 mb-3 rounded-xl bg-error/10 px-4 py-3 text-xs text-error">{submitError}</p>
+          )}
           {/* Drawer Footer */}
           <div className="p-4 px-6 bg-surface-container-low border-t border-outline-variant/20 flex items-center justify-end gap-3">
             <button

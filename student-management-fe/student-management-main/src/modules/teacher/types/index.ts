@@ -35,4 +35,6 @@ export interface TeacherFormData {
   titleRole: string;
   subjectTaught: string;
   notes?: string;
+  /** Trạng thái công tác. Bỏ trống thì giữ nguyên (sửa) hoặc mặc định "active" (thêm mới). */
+  status?: TeacherStatus;
 }

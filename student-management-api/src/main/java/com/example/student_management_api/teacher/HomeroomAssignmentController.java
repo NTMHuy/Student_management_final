@@ -27,7 +27,8 @@ public class HomeroomAssignmentController {
     public record Assignment(Long id, Long teacherId, String teacherCode, String teacherName,
             Long studentClassId, String classCode, String className, String majorName,
             String status, String assignedAt, String endedAt, String note) {}
-    public record Request(Long teacherId, Long studentClassId, String note) {}
+    /** replace = true: kết thúc cố vấn đang hiệu lực của lớp (nếu có) rồi gán cố vấn mới trong một giao dịch. */
+    public record Request(Long teacherId, Long studentClassId, String note, Boolean replace) {}
     public record AdvisoryClass(Long studentClassId, String classCode, String className,
             String majorName, Short intakeYear, String status, Integer studentCount) {}
     public record AdvisoryStudent(Long id, String studentCode, String fullName,
@@ -84,6 +85,20 @@ public class HomeroomAssignmentController {
         }
         if (validClass == null || validClass == 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lớp sinh viên không tồn tại hoặc đã lưu trữ");
+        }
+        if (Boolean.TRUE.equals(request.replace())) {
+            Integer sameTeacher = jdbc.queryForObject("""
+                SELECT count(*) FROM homeroom_assignments
+                WHERE student_class_id = ? AND teacher_id = ? AND status = 'ACTIVE'
+                """, Integer.class, request.studentClassId(), request.teacherId());
+            if (sameTeacher != null && sameTeacher > 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Giảng viên này đang là cố vấn học tập của lớp");
+            }
+            jdbc.update("""
+                UPDATE homeroom_assignments SET status = 'ENDED', ended_at = now()
+                WHERE student_class_id = ? AND status = 'ACTIVE'
+                """, request.studentClassId());
         }
         try {
             Long id = jdbc.queryForObject("""

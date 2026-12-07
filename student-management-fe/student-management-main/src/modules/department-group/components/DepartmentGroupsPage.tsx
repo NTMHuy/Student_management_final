@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import { API_ENDPOINTS } from '@/lib/api/endpoints';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { Layers, Pencil, Plus, RotateCcw, Trash2, UserMinus, X } from 'lucide-react';
+import { Layers, Pencil, Plus, RotateCcw, Trash2, UserMinus, Users, X } from 'lucide-react';
 import type {
   DepartmentGroup, DepartmentOption, GroupFormState, GroupSubject, GroupTeacher,
 } from '../types';
@@ -48,6 +48,10 @@ export default function DepartmentGroupsPage() {
   }, []);
 
   useEffect(() => { if (role === 'admin') void load(); else setLoading(false); }, [role, load]);
+  // Chọn một tổ thì cuộn xuống khung quản lý thành viên / tổ trưởng để người dùng thấy ngay.
+  useEffect(() => {
+    if (selectedId != null) document.getElementById('group-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [selectedId]);
 
   const visible = useMemo(
     () => groups.filter(g => !filterDept || String(g.departmentId) === filterDept),
@@ -176,6 +180,11 @@ export default function DepartmentGroupsPage() {
           <label className="text-xs sm:col-span-2">Mô tả
             <textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} className={input} />
           </label>
+          {!editing && (
+            <p className="sm:col-span-2 text-[11px] text-on-surface-variant">
+              Tổ trưởng được chỉ định sau khi tạo tổ: thêm giảng viên vào tổ, rồi chọn tổ trưởng trong khung quản lý thành viên hiện ra bên dưới.
+            </p>
+          )}
           <div className="sm:col-span-2 flex justify-end gap-2">
             <button type="button" onClick={closeForm} className="px-4 py-2 rounded-lg bg-surface-container text-sm">Hủy</button>
             <button disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm disabled:opacity-50">{busy ? 'Đang lưu...' : 'Lưu tổ bộ môn'}</button>
@@ -201,6 +210,7 @@ export default function DepartmentGroupsPage() {
                   <td className="p-3">{g.subjectCount}</td>
                   <td className="p-3">{g.status === 'ACTIVE' ? 'Đang hoạt động' : 'Ngừng hoạt động'}</td>
                   <td className="p-3 whitespace-nowrap" onClick={e => e.stopPropagation()}>
+                    <button onClick={() => setSelectedId(g.id)} className="p-2 rounded-lg text-secondary hover:bg-surface-container" title="Quản lý giảng viên, môn học và tổ trưởng"><Users className="w-4 h-4" /></button>
                     <button onClick={() => startEdit(g)} className="p-2 rounded-lg hover:bg-surface-container" title="Sửa tổ"><Pencil className="w-4 h-4" /></button>
                     <button onClick={() => removeGroup(g)} className="p-2 rounded-lg text-error hover:bg-error-container" title="Xóa tổ"><Trash2 className="w-4 h-4" /></button>
                   </td>
@@ -211,7 +221,7 @@ export default function DepartmentGroupsPage() {
       </div>
 
       {selected && (
-        <section className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 flex flex-col gap-5">
+        <section id="group-detail" className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/20 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-semibold flex items-center gap-2"><Layers className="w-5 h-5" />{selected.groupCode} · {selected.name}</h2>
@@ -230,7 +240,7 @@ export default function DepartmentGroupsPage() {
                 </select>
               </label>
               <ul className="divide-y divide-outline-variant/10 rounded-xl border border-outline-variant/20">
-                {!members.length ? <li className="p-3 text-sm text-on-surface-variant">Tổ chưa có giảng viên.</li>
+                {!members.length ? <li className="p-3 text-sm text-on-surface-variant">Tổ chưa có giảng viên. Hãy thêm giảng viên ở ô bên dưới, sau đó chọn tổ trưởng.</li>
                   : members.map(t => (
                     <li key={t.id} className="p-3 flex items-center justify-between gap-2 text-sm">
                       <span><span className="font-mono">{t.teacherCode}</span> · {t.fullName}{selected.headTeacherId === Number(t.id) && <b className="ml-2 text-xs text-secondary">Tổ trưởng</b>}</span>

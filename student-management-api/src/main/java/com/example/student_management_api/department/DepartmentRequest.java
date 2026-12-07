@@ -9,5 +9,7 @@ public record DepartmentRequest(
     String description,
     String status,
     /** Trưởng khoa (tuỳ chọn). Phải là giảng viên đang công tác thuộc chính khoa này. */
-    Long headTeacherId
+    Long headTeacherId,
+    /** true = bỏ chỉ định trưởng khoa hiện tại (headTeacherId vắng mặt chỉ có nghĩa là giữ nguyên). */
+    Boolean clearHead
 ) {}

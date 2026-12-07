@@ -95,6 +95,16 @@ public class TeacherService {
                         + ". Hãy chỉ định trưởng khoa khác trước khi đổi khoa hoặc ngừng công tác");
             }
         });
+        if (newStatus != Teacher.Status.ACTIVE) {
+            Integer advising = jdbc.queryForObject("""
+                SELECT count(*) FROM homeroom_assignments
+                WHERE teacher_id = ? AND status = 'ACTIVE'
+                """, Integer.class, teacherId);
+            if (advising != null && advising > 0) {
+                throw Text.conflict("Giảng viên đang là cố vấn học tập của " + advising
+                        + " lớp sinh viên. Hãy kết thúc hoặc chuyển phân công cố vấn trước khi cho nghỉ hoặc ngừng công tác");
+            }
+        }
         Integer inGroup = jdbc.queryForObject("""
                 SELECT count(*)
                 FROM teaching_assignments ta

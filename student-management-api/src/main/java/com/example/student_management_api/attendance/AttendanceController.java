@@ -187,6 +187,7 @@ public class AttendanceController {
             JOIN students s ON s.id = e.student_id
             LEFT JOIN student_classes sc ON sc.id = s.student_class_id
             WHERE cs.session_date >= ?
+              AND cs.status <> 'CANCELLED'
             """);
         List<Object> params = new ArrayList<>();
         // Include today as day 1: a 30-day window spans today and the previous 29 calendar days.
@@ -249,6 +250,13 @@ public class AttendanceController {
         if (notStarted != null && notStarted > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "Buổi học chưa diễn ra nên chưa thể điểm danh");
+        }
+        Integer cancelled = jdbc.queryForObject(
+            "SELECT count(*) FROM course_sessions WHERE id = ? AND status = 'CANCELLED'",
+            Integer.class, sessionId);
+        if (cancelled != null && cancelled > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Buổi học đã bị huỷ nên không thể điểm danh");
         }
         Integer valid = jdbc.queryForObject("""
             SELECT count(*) FROM course_sessions cs

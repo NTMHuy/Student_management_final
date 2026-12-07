@@ -10,6 +10,8 @@ import { TeacherForm } from '@/modules/teacher/components/TeacherForm';
 import { DeleteTeacherModal } from '@/modules/teacher/components/DeleteTeacherModal';
 import { TeacherDetailModal } from '@/modules/teacher/components/TeacherDetailModal';
 import { Pagination } from '@/components/ui/Pagination';
+import { downloadCsv } from '@/lib/csv';
+import { TEACHER_STATUS_MAP } from '@/modules/teacher/constants';
 import {
   Download,
   UserPlus,
@@ -68,6 +70,31 @@ export default function TeachersPage() {
       await createTeacher(formData);
       showToast('Thêm hồ sơ giảng viên mới thành công.');
     }
+  };
+
+  // Xuất toàn bộ giảng viên theo bộ lọc hiện tại (không chỉ trang đang hiển thị) ra file CSV.
+  const handleExportCsv = () => {
+    if (teachers.length === 0) return;
+    const header = [
+      'Mã giảng viên', 'Họ và tên', 'Giới tính', 'Ngày sinh', 'Email', 'Số điện thoại',
+      'Khoa / đơn vị', 'Học vị', 'Chức danh / chức vụ', 'Trạng thái công tác', 'Ghi chú',
+    ];
+    const rows = teachers.map((teacher) => [
+      teacher.teacherCode,
+      teacher.fullName,
+      teacher.gender === 'female' ? 'Nữ' : teacher.gender === 'male' ? 'Nam' : '',
+      teacher.dateOfBirth ?? '',
+      teacher.email,
+      teacher.phone,
+      teacher.department,
+      teacher.degree ?? '',
+      teacher.titleRole,
+      TEACHER_STATUS_MAP[teacher.status]?.label ?? teacher.status,
+      teacher.notes ?? '',
+    ]);
+    const stamp = new Date().toISOString().slice(0, 10);
+    downloadCsv(`danh-sach-giang-vien-${stamp}.csv`, header, rows);
+    showToast(`Đã xuất ${teachers.length} giảng viên ra file CSV.`);
   };
 
   const handleDeleteConfirm = async () => {
@@ -134,11 +161,12 @@ export default function TeachersPage() {
             <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
               <button
                 type="button"
-                onClick={() => alert('Đang xuất danh sách giảng viên ra file Excel (.xlsx)...')}
+                onClick={handleExportCsv}
+                disabled={isLoading || teachers.length === 0}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-semibold text-xs sm:text-sm shadow-sm transition-all border border-outline-variant/20 cursor-pointer"
               >
                 <Download className="w-4 h-4 text-secondary" />
-                <span>Xuất danh sách Excel</span>
+                <span>Xuất danh sách CSV</span>
               </button>
               <button
                 type="button"
