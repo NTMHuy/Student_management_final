@@ -2,6 +2,7 @@ package com.example.student_management_api.enrollment;
 
 import com.example.student_management_api.auth.Actor;
 import com.example.student_management_api.common.Text;
+import com.example.student_management_api.grade.GradeCalculator;
 import com.example.student_management_api.coursesection.CourseSection;
 import com.example.student_management_api.coursesection.CourseSectionRepository;
 import com.example.student_management_api.student.Student;
@@ -22,13 +23,16 @@ public class EnrollmentService {
     private final StudentRepository students;
     private final CourseSectionRepository sections;
     private final JdbcTemplate jdbc;
+    private final GradeCalculator gradeCalculator;
 
     public EnrollmentService(EnrollmentRepository enrollments, StudentRepository students,
-                             CourseSectionRepository sections, JdbcTemplate jdbc) {
+                             CourseSectionRepository sections, JdbcTemplate jdbc,
+                             GradeCalculator gradeCalculator) {
         this.enrollments = enrollments;
         this.students = students;
         this.sections = sections;
         this.jdbc = jdbc;
+        this.gradeCalculator = gradeCalculator;
     }
 
     public List<EnrollmentResponse> list(Actor actor, Long courseSectionId, Long studentId, String status) {
@@ -181,9 +185,22 @@ public class EnrollmentService {
         if (!allowed) {
             throw Text.conflict("Không thể chuyển trạng thái đăng ký từ " + current + " sang " + next);
         }
-        if ((next == Enrollment.Status.COMPLETED || next == Enrollment.Status.FAILED)
-                && enrollment.getCourseSection().getStatus() != CourseSection.Status.IN_PROGRESS) {
-            throw Text.conflict("Chỉ được chốt kết quả sinh viên khi lớp học phần đang diễn ra");
+        if (next == Enrollment.Status.COMPLETED || next == Enrollment.Status.FAILED) {
+            if (enrollment.getCourseSection().getStatus() != CourseSection.Status.IN_PROGRESS) {
+                throw Text.conflict("Chỉ được chốt kết quả sinh viên khi lớp học phần đang diễn ra");
+            }
+
+            // Recalculate immediately before finalizing so an outdated/missing result
+            // cannot be used to close an enrollment without a valid academic outcome.
+            gradeCalculator.recalculate(enrollment.getId());
+            Integer hasFinalOutcome = jdbc.queryForObject("""
+                SELECT count(*) FROM university_grade_results
+                WHERE enrollment_id = ? AND (total_score IS NOT NULL OR exam_banned = TRUE)
+                """, Integer.class, enrollment.getId());
+            if (hasFinalOutcome == null || hasFinalOutcome == 0) {
+                throw Text.conflict(
+                    "Chưa thể chốt kết quả học phần: cần đủ các thành phần điểm có trọng số hoặc sinh viên đã bị cấm thi");
+            }
         }
         if (next == Enrollment.Status.WITHDRAWN) enrollment.setWithdrawnAt(Instant.now());
         else enrollment.setWithdrawnAt(null);
