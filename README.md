@@ -358,3 +358,14 @@ Theo yêu cầu, tạm giữ nguyên Lỗi 1 và 2 (thời điểm điểm danh 
 - [ ] Kiểm tra đồng thời giữa tạo đăng ký và lưu trữ sinh viên bằng transaction riêng.
 
 **Phạm vi:** thay đổi ở backend; chưa thay đổi nhãn hoặc lựa chọn trạng thái trên giao diện. Nếu frontend đang gửi các chuyển trạng thái cũ không còn hợp lệ, cần điều chỉnh sau khi rà soát màn hình quản lý đăng ký.
+
+
+## 12. Rà soát điều kiện chốt kết quả học phần (2026-12-07)
+
+- [x] Phát hiện lỗ hổng: Admin có thể chuyển đăng ký ACTIVE sang COMPLETED/FAILED chỉ dựa trên trạng thái lớp IN_PROGRESS, kể cả khi chưa có điểm tổng kết; việc này có thể khiến lớp học phần được đóng mà hồ sơ điểm còn trống.
+- [x] Backend tính lại kết quả ngay trước khi chốt đăng ký.
+- [x] Chỉ cho phép chốt COMPLETED/FAILED khi có total_score hợp lệ hoặc sinh viên bị cấm thi (exam_banned = TRUE).
+- [x] Không thay đổi luồng WITHDRAWN và không thay đổi chính sách thời điểm/chỉnh sửa điểm danh đã được yêu cầu giữ nguyên.
+- [ ] Chạy Maven test/package và kiểm tra trên PostgreSQL: một hồ sơ đủ điểm, một hồ sơ thiếu thành phần điểm, một hồ sơ bị cấm thi.
+
+**Lưu ý:** Đây là kiểm tra ở tầng nghiệp vụ; cần kiểm thử tích hợp để xác nhận GradeCalculator và transaction hoạt động đúng trên database hiện tại.
