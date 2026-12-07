@@ -78,6 +78,38 @@ public class CourseSessionService {
         return CourseSessionResponse.from(saved);
     }
 
+    /**
+     * Tạo lịch học theo lô theo nguyên tắc all-or-nothing.
+     * Flush từng buổi để các buổi trước trong cùng giao dịch cũng được dùng
+     * khi kiểm tra trùng lịch; nếu một buổi lỗi, toàn bộ giao dịch rollback.
+     */
+    @Transactional
+    public List<CourseSessionResponse> createBulk(Actor actor, List<CourseSessionRequest> requests) {
+        actor.requireAdmin();
+        if (requests == null || requests.isEmpty() || requests.size() > 60) {
+            throw Text.badRequest("Danh sách buổi học phải có từ 1 đến 60 buổi");
+        }
+        CourseSessionRequest first = requests.get(0);
+        if (first == null || first.courseSectionId() == null) {
+            throw Text.badRequest("Vui lòng chọn lớp học phần");
+        }
+        Long sectionId = first.courseSectionId();
+        if (requests.stream().anyMatch(r -> r == null || r.courseSectionId() == null
+                || !sectionId.equals(r.courseSectionId()))) {
+            throw Text.badRequest("Một đợt tạo nhanh chỉ được áp dụng cho một lớp học phần");
+        }
+
+        List<CourseSessionResponse> created = new java.util.ArrayList<>(requests.size());
+        for (CourseSessionRequest request : requests) {
+            CourseSession session = new CourseSession();
+            apply(session, request);
+            CourseSession saved = sessions.saveAndFlush(session);
+            created.add(CourseSessionResponse.from(saved));
+        }
+        calculator.recalculateSection(sectionId);
+        return List.copyOf(created);
+    }
+
     @Transactional
     public CourseSessionResponse update(Actor actor, Long id, CourseSessionRequest request) {
         actor.requireAdmin();
