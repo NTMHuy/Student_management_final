@@ -195,13 +195,13 @@ public class EnrollmentService {
     public void delete(Actor actor, Long id) {
         Enrollment enrollment = enrollments.findByIdForUpdate(id)
             .orElseThrow(() -> Text.notFound("Không tìm thấy đăng ký học phần"));
+        // Physical deletion is only for a mistaken, not-yet-started registration.
+        // Final/withdrawn states must remain as history and must not be bypassed by deleting/re-registering.
+        if (enrollment.getStatus() != Enrollment.Status.REGISTERED) {
+            throw Text.conflict("Chỉ được xoá đăng ký ở trạng thái Đã đăng ký. Với sinh viên đang học, hãy chuyển sang Đã rút; đăng ký đã chốt phải được giữ để bảo toàn lịch sử.");
+        }
         if (!actor.isAdmin()) {
-            // Giảng viên chỉ gỡ được đăng ký nhầm trong lớp mình phụ trách: còn ở trạng thái "đã đăng ký"
-            // và chưa có điểm danh hoặc điểm số. Muốn rút sinh viên đã học thì nhờ quản trị viên.
             requireSectionAccess(actor, enrollment.getCourseSection().getId());
-            if (enrollment.getStatus() != Enrollment.Status.REGISTERED) {
-                throw Text.conflict("Chỉ gỡ được sinh viên ở trạng thái đã đăng ký. Hãy liên hệ quản trị viên");
-            }
         }
         Integer used = jdbc.queryForObject("""
             SELECT (SELECT count(*) FROM university_attendance_records WHERE enrollment_id = ?)
