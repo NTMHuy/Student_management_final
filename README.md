@@ -349,6 +349,10 @@ Theo yêu cầu, tạm giữ nguyên Lỗi 1 và 2 (thời điểm điểm danh 
 - [x] Chỉ cho phép chốt `COMPLETED/FAILED` khi lớp học phần đang `IN_PROGRESS`; ngăn chốt kết quả trước khi lớp bắt đầu hoặc sau khi đã đóng/hủy.
 - [x] Khóa dòng đăng ký bằng `PESSIMISTIC_WRITE` khi cập nhật trạng thái và xóa để tránh hai thao tác quản trị đồng thời ghi đè trạng thái.
 - [x] Khóa dòng sinh viên trong lúc tạo đăng ký học phần. Cùng cơ chế khóa với thao tác lưu trữ hồ sơ, tránh tạo đăng ký mới đồng thời với việc chuyển sinh viên sang `ARCHIVED`.
+- [x] Bổ sung trạng thái đăng ký vào DTO bảng điểm để frontend phân biệt sinh viên đang học và đã chốt kết quả.
+- [x] Khóa toàn bộ ô điểm, thêm lần điểm quá trình và thao tác ghi đè cấm thi đối với đăng ký đã kết thúc.
+- [x] Frontend chỉ gửi dữ liệu điểm của đăng ký `REGISTERED/ACTIVE`; tránh gửi lại điểm của sinh viên `COMPLETED/FAILED` khiến toàn bộ batch bị từ chối.
+- [x] Trang đăng ký học phần chỉ hiển thị các trạng thái chuyển tiếp hợp lệ; trạng thái cuối không còn cho chọn lại.
 - [ ] Chạy Maven test/package và kiểm tra các chuyển trạng thái hợp lệ/không hợp lệ trên PostgreSQL.
 - [ ] Kiểm tra đồng thời giữa tạo đăng ký và lưu trữ sinh viên bằng transaction riêng.
 
