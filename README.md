@@ -409,3 +409,40 @@ Phạm vi tiếp tục theo danh sách lỗi đã thống nhất: giữ nguyên 
 - **Đã có triển khai từ trước, cần nghiệm thu:** lỗi 5 và lỗi 6.
 - **Chưa xác nhận trong môi trường PostgreSQL thực tế:** migration V14, API tạo hàng loạt và các tình huống phân quyền/trạng thái.
 - Chưa đánh dấu các mục trên là đã kiểm thử thành công nếu chưa có log chạy backend và kết quả API tương ứng.
+
+
+## 14. Docker hóa đa môi trường (2026-12-08)
+
+### Mục tiêu kiến trúc
+
+- [x] Chọn Docker Compose dùng chung cho local, staging và production; cấu hình khác nhau qua environment/secrets.
+- [x] PostgreSQL 16 chạy trong container, dữ liệu lưu ở named volume `student_management_postgres_data`.
+- [x] Backend Spring Boot kết nối DB qua hostname nội bộ `db:5432`; không dùng `localhost` bên trong container.
+- [x] Frontend Next.js chuyển tiếp `/api/*` qua `BACKEND_URL=http://api:8080`, giữ cookie cùng origin; không đưa hostname Docker nội bộ vào bundle trình duyệt.
+- [x] Chỉ publish web và PostgreSQL lên loopback mặc định; API chỉ expose trong mạng Docker.
+- [x] Healthcheck cho PostgreSQL, backend Actuator và frontend; Compose đợi dịch vụ phụ thuộc healthy.
+- [x] Dockerfile backend/frontend dùng multi-stage build và chạy runtime bằng user không phải root.
+- [x] Bật Next.js standalone output; thêm file env mẫu và ignore env secrets.
+- [x] Viết hướng dẫn vận hành, backup/migration, cấu hình HTTPS và cảnh báo lệnh xóa volume.
+
+### Files đã thêm / cập nhật
+
+- `docker-compose.yml`
+- `.env.docker.example`
+- `docs/docker-deployment.md`
+- `student-management-api/Dockerfile`
+- `student-management-fe/student-management-main/Dockerfile`
+- `student-management-fe/student-management-main/next.config.ts`
+- `.gitignore`
+
+### Việc chưa nghiệm thu
+
+- [ ] Chạy `docker compose config` trên máy local sau khi tạo `.env`.
+- [ ] Build cả hai image và khởi động đủ ba container.
+- [ ] Xác nhận Flyway chạy hết migration V1–V14 trên PostgreSQL container.
+- [ ] Kiểm tra login/logout, cookie HttpOnly, refresh trang và các request API qua proxy.
+- [ ] Kiểm tra restart container không mất dữ liệu; thực hiện backup/restore thử.
+- [ ] Kiểm thử các luồng nghiệp vụ Admin/Giảng viên sau khi chạy toàn hệ thống trong Docker.
+- [ ] Thiết lập TLS reverse proxy, secret manager, backup định kỳ, log/monitoring và chính sách cập nhật image trước khi đưa ra Internet.
+
+**Trạng thái:** cấu hình Docker đã được commit lên branch; chưa có xác nhận build/run trên Docker Engine thực tế. Không đánh dấu Docker là production-ready cho đến khi hoàn thành checklist nghiệm thu và hardening vận hành.
