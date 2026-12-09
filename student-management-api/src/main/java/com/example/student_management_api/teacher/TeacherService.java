@@ -101,8 +101,30 @@ public class TeacherService {
     public TeacherResponse update(Actor actor, Long id, TeacherRequest request) {
         actor.requireAdmin();
         Teacher teacher = find(id);
+        Teacher.Status requestedStatus = Text.parseEnum(
+                Teacher.Status.class, request.status(), "Trạng thái không hợp lệ");
+        boolean statusChanged = requestedStatus != null && requestedStatus != teacher.getStatus();
+        if (statusChanged && hasActiveAssignments(id)
+                && !Boolean.TRUE.equals(request.confirmAssignmentImpact())) {
+            throw Text.conflict("Giảng viên vẫn còn phân công giảng dạy hoặc cố vấn học tập. "
+                    + "Cần xác nhận cảnh báo trước khi thay đổi trạng thái");
+        }
         apply(teacher, request, id);
         return TeacherResponse.from(teacher);
+    }
+
+    private boolean hasActiveAssignments(Long teacherId) {
+        Integer count = jdbc.queryForObject("""
+                SELECT
+                    (SELECT count(*) FROM teaching_assignments ta
+                     JOIN course_sections cs ON cs.id = ta.course_section_id
+                     WHERE ta.teacher_id = ?
+                       AND cs.status NOT IN ('COMPLETED', 'CANCELLED'))
+                    +
+                    (SELECT count(*) FROM homeroom_assignments ha
+                     WHERE ha.teacher_id = ? AND ha.status = 'ACTIVE')
+                """, Integer.class, teacherId, teacherId);
+        return count != null && count > 0;
     }
 
     @Transactional
