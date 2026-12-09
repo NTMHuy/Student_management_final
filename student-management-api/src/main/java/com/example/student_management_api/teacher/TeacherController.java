@@ -44,7 +44,9 @@ public class TeacherController {
     }
 
     @GetMapping("/{id}/status-impact")
-    public TeacherService.StatusImpact statusImpact(@PathVariable Long id) {
+    public TeacherService.StatusImpact statusImpact(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        actors.from(jwt).requireAdmin();
         return service.statusImpact(id);
     }
 
