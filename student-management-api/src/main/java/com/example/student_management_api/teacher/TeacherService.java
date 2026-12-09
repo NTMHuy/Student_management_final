@@ -50,6 +50,41 @@ public class TeacherService {
         return TeacherResponse.from(find(id));
     }
 
+    public StatusImpact statusImpact(Long id) {
+        Teacher teacher = find(id);
+        List<TeachingImpact> teaching = jdbc.query("""
+                SELECT cs.section_code, cs.section_name, s.name AS subject_name,
+                       sem.name AS semester_name, cs.status
+                FROM teaching_assignments ta
+                JOIN course_sections cs ON cs.id = ta.course_section_id
+                JOIN subjects s ON s.id = cs.subject_id
+                JOIN semesters sem ON sem.id = cs.semester_id
+                WHERE ta.teacher_id = ?
+                  AND cs.status NOT IN ('COMPLETED', 'CANCELLED')
+                ORDER BY sem.academic_year DESC, sem.term_number DESC, cs.section_code
+                """, (rs, row) -> new TeachingImpact(
+                        rs.getString("section_code"), rs.getString("section_name"),
+                        rs.getString("subject_name"), rs.getString("semester_name"),
+                        rs.getString("status")), id);
+        List<AdvisoryImpact> advisory = jdbc.query("""
+                SELECT sc.class_code, sc.class_name, m.name AS major_name
+                FROM homeroom_assignments ha
+                JOIN student_classes sc ON sc.id = ha.student_class_id
+                JOIN majors m ON m.id = sc.major_id
+                WHERE ha.teacher_id = ? AND ha.status = 'ACTIVE'
+                ORDER BY sc.class_code
+                """, (rs, row) -> new AdvisoryImpact(
+                        rs.getString("class_code"), rs.getString("class_name"),
+                        rs.getString("major_name")), id);
+        return new StatusImpact(id, teacher.getFullName(), teaching, advisory);
+    }
+
+    public record TeachingImpact(String sectionCode, String sectionName, String subjectName,
+            String semesterName, String status) {}
+    public record AdvisoryImpact(String classCode, String className, String majorName) {}
+    public record StatusImpact(Long teacherId, String teacherName,
+            List<TeachingImpact> teachingAssignments, List<AdvisoryImpact> advisoryAssignments) {}
+
     @Transactional
     public TeacherResponse create(Actor actor, TeacherRequest request) {
         actor.requireAdmin();
@@ -97,30 +132,6 @@ public class TeacherService {
             }
         });
 
-        if (newStatus != Teacher.Status.ACTIVE) {
-            Integer activeTeaching = jdbc.queryForObject("""
-                    SELECT count(*)
-                    FROM teaching_assignments ta
-                    JOIN course_sections cs ON cs.id = ta.course_section_id
-                    WHERE ta.teacher_id = ?
-                      AND cs.status NOT IN ('COMPLETED', 'CANCELLED')
-                    """, Integer.class, teacherId);
-            if (activeTeaching != null && activeTeaching > 0) {
-                throw Text.conflict("Giảng viên còn " + activeTeaching
-                        + " phân công giảng dạy chưa kết thúc. Hãy kết thúc hoặc huỷ các lớp học phần đó trước khi chuyển trạng thái công tác");
-            }
-
-            Integer activeAdvisory = jdbc.queryForObject("""
-                    SELECT count(*)
-                    FROM homeroom_assignments
-                    WHERE teacher_id = ? AND status = 'ACTIVE'
-                    """, Integer.class, teacherId);
-            if (activeAdvisory != null && activeAdvisory > 0) {
-                throw Text.conflict("Giảng viên còn " + activeAdvisory
-                        + " phân công cố vấn học tập đang hoạt động. Hãy kết thúc phân công cố vấn trước khi chuyển trạng thái công tác");
-            }
-        }
-
         Integer foreign = jdbc.queryForObject("""
                 SELECT count(*)
                 FROM teaching_assignments ta
@@ -166,6 +177,9 @@ public class TeacherService {
         }
 
         Teacher.Status status = Text.parseEnum(Teacher.Status.class, r.status(), "Trạng thái không hợp lệ");
+        if (status == Teacher.Status.MATERNITY && gender != Gender.FEMALE) {
+            throw Text.badRequest("Chỉ giảng viên nữ mới được chọn trạng thái nghỉ thai sản");
+        }
         if (status != null) {
             teacher.setStatus(status);
         }
