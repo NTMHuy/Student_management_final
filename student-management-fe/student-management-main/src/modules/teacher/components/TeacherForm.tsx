@@ -112,7 +112,10 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.status === 'maternity' && formData.gender !== 'female') {\n      window.alert('Chỉ giảng viên nữ mới được chọn trạng thái nghỉ thai sản.');\n      return;\n    }\n    if (initialData && formData.status !== initialData.status) {
+    if (formData.status === 'maternity' && formData.gender !== 'female') {
+      window.alert('Chỉ giảng viên nữ mới được chọn trạng thái nghỉ thai sản.');
+      return;
+    }\n    if (initialData && formData.status !== initialData.status) {
       setIsCheckingStatus(true);
       try {
         const impact = await apiRequest<StatusImpact>(
