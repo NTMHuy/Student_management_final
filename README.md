@@ -461,3 +461,11 @@ Phạm vi tiếp tục theo danh sách lỗi đã thống nhất: giữ nguyên 
 - [ ] Kiểm thử UI với giảng viên có đồng thời lớp học phần và lớp cố vấn; xác nhận nút quay lại không lưu, xác nhận mới lưu và các phân công vẫn còn nguyên.
 
 **Trạng thái:** đã cập nhật mã nguồn trực tiếp trên `feature/university-student-management`; chưa chạy kiểm thử cục bộ hoặc kiểm thử tích hợp. Không đánh dấu nghiệm thu cho đến khi checklist trên hoàn tất.
+
+
+### Bổ sung xử lý lỗi xác nhận đổi trạng thái (2026-12-09)
+
+- [x] Chỉ kiểm tra phân công thuộc khoa khác khi hồ sơ thực sự thay đổi khoa; không chặn thao tác chỉ đổi trạng thái.
+- [x] Sửa khai báo TypeScript của `confirmAssignmentImpact` để truyền đúng cờ xác nhận.
+- [x] Khi API từ chối cập nhật, giữ hộp thoại xác nhận và hiển thị nội dung lỗi thay vì đóng form hoặc để lỗi không hiển thị.
+- [ ] Build lại Docker, kiểm thử xác nhận đổi trạng thái với giảng viên có lớp học phần/cố vấn.
