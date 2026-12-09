@@ -117,10 +117,6 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError('');
-    if (formData.status === 'maternity' && formData.gender !== 'female') {
-      window.alert('Chỉ giảng viên nữ mới được chọn trạng thái nghỉ thai sản.');
-      return;
-    }
     if (initialData && formData.status !== initialData.status) {
       setIsCheckingStatus(true);
       try {
@@ -132,6 +128,9 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
           setPendingStatusChange({ ...formData });
           return;
         }
+      } catch (error) {
+        setSubmitError(error instanceof Error ? error.message : 'Không kiểm tra được phân công.');
+        return;
       } finally {
         setIsCheckingStatus(false);
       }
@@ -225,7 +224,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                       name="gender"
                       value="male"
                       checked={formData.gender === 'male'}
-                      onChange={() => setFormData({ ...formData, gender: 'male', status: formData.status === 'maternity' ? 'active' : formData.status })}
+                      onChange={() => setFormData({ ...formData, gender: 'male' })}
                       className="text-secondary focus:ring-secondary"
                     />
                     <span>Nam</span>
@@ -371,8 +370,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                 className="w-full h-11 px-3 bg-surface-container-low text-on-surface text-xs sm:text-sm rounded-xl outline-none focus:ring-2 focus:ring-secondary/20 border border-transparent focus:border-secondary"
               >
                 <option value="active">Đang công tác</option>
-                <option value="leave">Tạm nghỉ công tác</option>
-                <option value="maternity" disabled={formData.gender !== 'female'}>Nghỉ thai sản (chỉ giảng viên nữ)</option>
+                <option value="leave">Nghỉ công tác</option>
                 <option value="transferred">Đã chuyển công tác</option>
               </select>
               <p className="mt-1 text-[11px] text-on-surface-variant">
@@ -404,7 +402,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                 </h3>
                 <p className="mt-2 text-sm text-on-surface-variant">
                   {statusImpact.teacherName} hiện vẫn đang được phân công các công việc dưới đây.
-                  Nếu tiếp tục, trạng thái công tác sẽ thay đổi nhưng các phân công hiện tại vẫn được giữ nguyên.
+                  Nếu tiếp tục, trạng thái công tác sẽ thay đổi nhưng các phân công và chức vụ hiện tại vẫn được giữ nguyên.
                 </p>
                 {statusImpact.teachingAssignments.length > 0 && (
                   <div className="mt-4">
@@ -447,7 +445,11 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
             </div>
           )}
 
-                    {/* Drawer Footer */}
+          {submitError && !pendingStatusChange && (
+            <p role="alert" className="mx-6 mb-2 text-sm text-error">{submitError}</p>
+          )}
+
+          {/* Drawer Footer */}
           <div className="p-4 px-6 bg-surface-container-low border-t border-outline-variant/20 flex items-center justify-end gap-3">
             <button
               type="button"

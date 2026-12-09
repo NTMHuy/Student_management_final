@@ -18,7 +18,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "teachers")
 public class Teacher {
 
-    public enum Status { ACTIVE, LEAVE, MATERNITY, TRANSFERRED }
+    public enum Status { ACTIVE, LEAVE, TRANSFERRED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

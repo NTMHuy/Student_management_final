@@ -63,7 +63,7 @@ public class DepartmentService {
         if (status != null) d.setStatus(status);
         // headTeacherId vắng mặt = giữ nguyên trưởng khoa hiện tại (giao diện cũ chưa gửi trường này).
         if (Boolean.TRUE.equals(r.clearHeadTeacher())) d.setHeadTeacherId(null);
-        else if (r.headTeacherId() != null) d.setHeadTeacherId(resolveHead(r.headTeacherId(), selfId));
+        else if (r.headTeacherId() != null && !r.headTeacherId().equals(d.getHeadTeacherId())) d.setHeadTeacherId(resolveHead(r.headTeacherId(), selfId));
     }
 
     /**

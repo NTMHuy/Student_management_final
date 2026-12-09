@@ -104,7 +104,11 @@ public class DepartmentGroupController {
         if (r == null || blank(r.groupCode()) || blank(r.name())) throw bad("Cần nhập mã tổ và tên tổ bộ môn");
         String status = r.status() == null ? "ACTIVE" : r.status().trim().toUpperCase();
         if (!List.of("ACTIVE", "INACTIVE").contains(status)) throw bad("Trạng thái tổ bộ môn không hợp lệ");
-        if (r.headTeacherId() != null) {
+        Object currentHead = jdbc.queryForList(
+                "SELECT head_teacher_id FROM department_groups WHERE id = ?", id).get(0).get("head_teacher_id");
+        boolean keepsHead = currentHead != null && r.headTeacherId() != null
+                && ((Number) currentHead).longValue() == r.headTeacherId().longValue();
+        if (r.headTeacherId() != null && !keepsHead) {
             Integer ok = jdbc.queryForObject("""
                     SELECT count(*) FROM teachers WHERE id = ? AND status = 'ACTIVE' AND group_id = ?
                     """, Integer.class, r.headTeacherId(), id);

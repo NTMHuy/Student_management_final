@@ -144,17 +144,15 @@ public class TeacherService {
      * COMPLETED/CANCELLED mới được xem là đã kết thúc.
      */
     private void requireConsistentWithExistingRoles(Long teacherId, Department newDepartment,
-                                                    Teacher.Status newStatus, boolean departmentChanged) {
-        departments.findByHeadTeacherId(teacherId).ifPresent(headOf -> {
-            boolean leaving = !headOf.getId().equals(newDepartment.getId());
-            boolean inactive = newStatus != Teacher.Status.ACTIVE;
-            if (leaving || inactive) {
-                throw Text.conflict("Giảng viên đang là trưởng khoa " + headOf.getName()
-                        + ". Hãy chỉ định trưởng khoa khác trước khi đổi khoa hoặc ngừng công tác");
-            }
-        });
-
+                                                    boolean departmentChanged) {
         if (departmentChanged) {
+            departments.findByHeadTeacherId(teacherId).ifPresent(headOf -> {
+                if (!headOf.getId().equals(newDepartment.getId())) {
+                    throw Text.conflict("Giảng viên đang là trưởng khoa " + headOf.getName()
+                            + ". Hãy chỉ định trưởng khoa khác trước khi đổi khoa");
+                }
+            });
+
             Integer foreign = jdbc.queryForObject("""
                     SELECT count(*)
                     FROM teaching_assignments ta
@@ -201,9 +199,6 @@ public class TeacherService {
         }
 
         Teacher.Status status = Text.parseEnum(Teacher.Status.class, r.status(), "Trạng thái không hợp lệ");
-        if (status == Teacher.Status.MATERNITY && gender != Gender.FEMALE) {
-            throw Text.badRequest("Chỉ giảng viên nữ mới được chọn trạng thái nghỉ thai sản");
-        }
         if (status != null) {
             teacher.setStatus(status);
         }
@@ -216,7 +211,7 @@ public class TeacherService {
         }
         if (selfId != null) {
             boolean departmentChanged = !department.getId().equals(teacher.getDepartmentId());
-            requireConsistentWithExistingRoles(selfId, department, teacher.getStatus(), departmentChanged);
+            requireConsistentWithExistingRoles(selfId, department, departmentChanged);
         }
 
         teacher.setFullName(r.fullName().trim());
@@ -224,10 +219,8 @@ public class TeacherService {
         teacher.setDateOfBirth(r.dateOfBirth());
         teacher.setEmail(email);
         teacher.setPhone(Text.blankToNull(r.phone()));
-        // Đổi khoa hoặc ngừng công tác thì rời tổ bộ môn (tổ phải cùng khoa với giảng viên).
-        if (teacher.getGroupId() != null
-                && (!department.getId().equals(teacher.getDepartmentId())
-                    || teacher.getStatus() != Teacher.Status.ACTIVE)) {
+        // Chỉ đổi khoa mới rời tổ bộ môn (tổ phải cùng khoa). Đổi trạng thái giữ nguyên mọi chức vụ.
+        if (teacher.getGroupId() != null && !department.getId().equals(teacher.getDepartmentId())) {
             jdbc.update("UPDATE department_groups SET head_teacher_id = NULL WHERE head_teacher_id = ?",
                     teacher.getId());
             teacher.setGroupId(null);

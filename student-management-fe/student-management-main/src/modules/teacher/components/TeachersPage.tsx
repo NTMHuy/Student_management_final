@@ -47,7 +47,7 @@ export default function TeachersPage() {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const pageTeachers = teachers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const activeTeachers = teachers.filter((teacher) => teacher.status === 'active').length;
-  const leaveTeachers = teachers.filter((teacher) => teacher.status === 'leave' || teacher.status === 'maternity').length;
+  const leaveTeachers = teachers.filter((teacher) => teacher.status === 'leave').length;
   const transferredTeachers = teachers.filter((teacher) => teacher.status === 'transferred').length;
   const departmentCount = new Set(teachers.map((teacher) => teacher.department.trim()).filter(Boolean)).size;
 

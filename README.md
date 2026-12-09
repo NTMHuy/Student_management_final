@@ -469,3 +469,10 @@ Phạm vi tiếp tục theo danh sách lỗi đã thống nhất: giữ nguyên 
 - [x] Sửa khai báo TypeScript của `confirmAssignmentImpact` để truyền đúng cờ xác nhận.
 - [x] Khi API từ chối cập nhật, giữ hộp thoại xác nhận và hiển thị nội dung lỗi thay vì đóng form hoặc để lỗi không hiển thị.
 - [ ] Build lại Docker, kiểm thử xác nhận đổi trạng thái với giảng viên có lớp học phần/cố vấn.
+
+
+## 16. Gộp trạng thái nghỉ và giữ nguyên chức vụ (2026-12-09)
+
+- Bỏ `MATERNITY`; migration V15 chuyển dữ liệu cũ sang `LEAVE` ("Nghỉ công tác"). Thay cho các quy tắc về nghỉ thai sản ở mục 15.
+- Đổi trạng thái không gỡ trưởng khoa, tổ trưởng, tổ bộ môn, lớp học phần hay lớp cố vấn.
+- Phân công hoặc bổ nhiệm mới vẫn yêu cầu giảng viên đang công tác.

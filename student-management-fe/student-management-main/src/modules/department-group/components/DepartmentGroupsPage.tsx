@@ -226,7 +226,7 @@ export default function DepartmentGroupsPage() {
               <label className="text-xs">Tổ trưởng
                 <select disabled={busy || !members.length} value={selected.headTeacherId ?? ''} onChange={e => void setHead(selected, e.target.value ? Number(e.target.value) : null)} className={input}>
                   <option value="">Chưa chỉ định</option>
-                  {members.filter(t => t.status === 'active').map(t => <option key={t.id} value={t.id}>{t.teacherCode} · {t.fullName}</option>)}
+                  {members.filter(t => t.status === 'active' || Number(t.id) === selected.headTeacherId).map(t => <option key={t.id} value={t.id}>{t.teacherCode} · {t.fullName}</option>)}
                 </select>
                 <span className="block mt-1 text-[11px] text-on-surface-variant">
                   {members.some(t => t.status === 'active')

@@ -9,11 +9,7 @@ export const TEACHER_STATUS_MAP: Record<
     badgeVariant: "success",
   },
   leave: {
-    label: "Tạm nghỉ công tác",
-    badgeVariant: "warning",
-  },
-  maternity: {
-    label: "Nghỉ thai sản",
+    label: "Nghỉ công tác",
     badgeVariant: "warning",
   },
   transferred: {

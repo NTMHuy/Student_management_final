@@ -1,6 +1,7 @@
 import React from 'react';
 import { Teacher } from '../types';
 import { Eye, Edit2, Trash2, Loader2, UserX } from 'lucide-react';
+import { TEACHER_STATUS_MAP } from '../constants';
 
 interface TeacherTableProps {
   teachers: Teacher[];
@@ -60,7 +61,7 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
           <tbody className="divide-y divide-outline-variant/15 text-sm text-on-surface">
             {teachers.map((teacher, index) => {
               const indexStr = (index + 1).toString().padStart(2, '0');
-              const isLeave = teacher.status === 'leave';
+              const isLeave = teacher.status !== 'active';
 
               return (
                 <tr
@@ -116,17 +117,13 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
                   </td>
 
                   <td className="py-3.5 px-4 text-center">
-                    {isLeave ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-error-container text-error text-[11px] font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-error" />
-                        Tạm nghỉ
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-[11px] font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-tertiary-container" />
-                        Đang công tác
-                      </span>
-                    )}
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                        isLeave ? 'bg-error-container text-error' : 'bg-tertiary-fixed text-on-tertiary-fixed'
+                      }`}
+                    >
+                      {TEACHER_STATUS_MAP[teacher.status].label}
+                    </span>
                   </td>
 
                   <td className="py-3.5 pl-3 pr-6 text-right">
