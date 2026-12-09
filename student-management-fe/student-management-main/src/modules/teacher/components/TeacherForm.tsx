@@ -112,7 +112,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (initialData && formData.status !== initialData.status) {
+    if (formData.status === 'maternity' && formData.gender !== 'female') {\n      window.alert('Chỉ giảng viên nữ mới được chọn trạng thái nghỉ thai sản.');\n      return;\n    }\n    if (initialData && formData.status !== initialData.status) {
       setIsCheckingStatus(true);
       try {
         const impact = await apiRequest<StatusImpact>(
@@ -428,7 +428,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                     Quay lại
                   </button>
                   <button type="button" disabled={isSubmitting}
-                    onClick={() => pendingStatusChange && void saveForm(pendingStatusChange)}
+                    onClick={() => pendingStatusChange && void saveForm({ ...pendingStatusChange, confirmAssignmentImpact: true })}
                     className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">
                     {isSubmitting ? 'Đang lưu...' : 'Xác nhận thay đổi'}
                   </button>
