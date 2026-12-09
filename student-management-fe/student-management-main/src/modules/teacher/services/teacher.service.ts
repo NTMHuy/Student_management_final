@@ -57,6 +57,7 @@ export const teacherService = {
       subjectTaught: data.subjectTaught ?? current.subjectTaught,
       notes: data.notes ?? current.notes ?? "",
       status: data.status ?? current.status,
+      confirmAssignmentImpact: data.confirmAssignmentImpact ?? false,
     };
 
     try {
