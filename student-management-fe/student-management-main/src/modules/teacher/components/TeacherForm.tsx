@@ -45,6 +45,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
   const [pendingStatusChange, setPendingStatusChange] = useState<TeacherFormData | null>(null);
   const [statusImpact, setStatusImpact] = useState<StatusImpact | null>(null);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -100,11 +101,14 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
 
   const saveForm = async (data: TeacherFormData) => {
     setIsSubmitting(true);
+    setSubmitError('');
     try {
       await onSubmit(data);
       setPendingStatusChange(null);
       setStatusImpact(null);
       onClose();
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Không thể cập nhật trạng thái giảng viên.');
     } finally {
       setIsSubmitting(false);
     }
@@ -112,6 +116,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError('');
     if (formData.status === 'maternity' && formData.gender !== 'female') {
       window.alert('Chỉ giảng viên nữ mới được chọn trạng thái nghỉ thai sản.');
       return;
@@ -423,11 +428,12 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                     </ul>
                   </div>
                 )}
+                {submitError && <p role="alert" className="mt-3 rounded-lg bg-error/10 p-3 text-sm text-error">{submitError}</p>}
                 <p className="mt-4 text-xs text-error">
                   Hãy xác nhận rằng bạn muốn đổi trạng thái và giữ nguyên các phân công này.
                 </p>
                 <div className="mt-5 flex justify-end gap-2">
-                  <button type="button" onClick={() => { setPendingStatusChange(null); setStatusImpact(null); }}
+                  <button type="button" onClick={() => { setPendingStatusChange(null); setStatusImpact(null); setSubmitError(''); }}
                     className="rounded-xl border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface">
                     Quay lại
                   </button>
