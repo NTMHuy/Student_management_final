@@ -446,3 +446,18 @@ Phạm vi tiếp tục theo danh sách lỗi đã thống nhất: giữ nguyên 
 - [ ] Thiết lập TLS reverse proxy, secret manager, backup định kỳ, log/monitoring và chính sách cập nhật image trước khi đưa ra Internet.
 
 **Trạng thái:** cấu hình Docker đã được commit lên branch; chưa có xác nhận build/run trên Docker Engine thực tế. Không đánh dấu Docker là production-ready cho đến khi hoàn thành checklist nghiệm thu và hardening vận hành.
+
+
+## 15. Điều chỉnh trạng thái giảng viên và cảnh báo phân công (2026-12-09)
+
+- [x] Chỉ cho phép chọn trạng thái `MATERNITY` khi giới tính giảng viên là nữ; kiểm tra ở backend để không thể bỏ qua bằng cách gọi API trực tiếp.
+- [x] Khi thay đổi trạng thái, API kiểm tra các lớp học phần chưa `COMPLETED/CANCELLED` và các lớp cố vấn có phân công `ACTIVE`.
+- [x] Nếu còn phân công, giao diện hiển thị danh sách lớp học phần/lớp cố vấn cụ thể và yêu cầu người quản trị xác nhận.
+- [x] Backend yêu cầu cờ xác nhận rõ ràng trong request cập nhật và kiểm tra lại phân công ngay lúc lưu, tránh trường hợp dữ liệu phân công phát sinh sau bước xem cảnh báo.
+- [x] Không tự động xóa phân công giảng dạy hoặc kết thúc phân công cố vấn khi đổi trạng thái.
+- [x] Giữ nguyên quy tắc bảo vệ trưởng khoa và không cho đổi khoa nếu còn phân công thuộc khoa khác.
+- [ ] Chạy Maven test/package và frontend lint/build.
+- [ ] Kiểm thử API: nữ chọn MATERNITY thành công; nam chọn MATERNITY bị từ chối; đổi trạng thái có phân công bị từ chối nếu thiếu cờ xác nhận và thành công nếu xác nhận.
+- [ ] Kiểm thử UI với giảng viên có đồng thời lớp học phần và lớp cố vấn; xác nhận nút quay lại không lưu, xác nhận mới lưu và các phân công vẫn còn nguyên.
+
+**Trạng thái:** đã cập nhật mã nguồn trực tiếp trên `feature/university-student-management`; chưa chạy kiểm thử cục bộ hoặc kiểm thử tích hợp. Không đánh dấu nghiệm thu cho đến khi checklist trên hoàn tất.
