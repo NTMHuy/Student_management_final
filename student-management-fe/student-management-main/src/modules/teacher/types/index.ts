@@ -35,5 +35,5 @@ export interface TeacherFormData {
   titleRole: string;
   subjectTaught: string;
   notes?: string;
-  status?: TeacherStatus;
+  status?: TeacherStatus;\n  confirmAssignmentImpact?: boolean;
 }
