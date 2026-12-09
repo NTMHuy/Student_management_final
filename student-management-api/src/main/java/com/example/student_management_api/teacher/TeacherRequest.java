@@ -20,5 +20,6 @@ public record TeacherRequest(
         @Size(max = 100, message = "Chức danh tối đa 100 ký tự") String titleRole,
         @Size(max = 200, message = "Môn giảng dạy tối đa 200 ký tự") String subjectTaught,
         String notes,
-        String status) {
+        String status,
+        Boolean confirmAssignmentImpact) {
 }
