@@ -87,6 +87,68 @@ public class TeachingAssignmentController {
                 teacherId, teacherId, courseSectionId, courseSectionId);
     }
 
+    /** Lớp học phần mà một giảng viên có thể được phân công (dùng cho ô chọn ở trang phân công). */
+    public record EligibleSection(
+            Long id,
+            String sectionCode,
+            String sectionName,
+            Long subjectId,
+            String subjectCode,
+            String subjectName,
+            Long semesterId,
+            String semesterName,
+            String status) {}
+
+    /**
+     * Danh sách lớp học phần giảng viên này dạy được. Dùng chung quy tắc với {@link #requireEligible}:
+     * giảng viên đang công tác, môn thuộc đúng khoa, nếu môn giao cho tổ bộ môn thì phải cùng tổ,
+     * lớp chưa kết thúc/huỷ. Loại thêm các lớp giảng viên đã được phân công để không chọn trùng.
+     */
+    @GetMapping("/eligible-sections")
+    public List<EligibleSection> eligibleSections(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam Long teacherId) {
+        actors.from(jwt).requireAdmin();
+
+        List<java.util.Map<String, Object>> teacher = jdbc.queryForList(
+                "SELECT status, department_id, group_id FROM teachers WHERE id = ?", teacherId);
+        if (teacher.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Giảng viên không tồn tại");
+        }
+        Object departmentId = teacher.get(0).get("department_id");
+        if (!"ACTIVE".equals(teacher.get(0).get("status")) || departmentId == null) {
+            return List.of();
+        }
+        Object groupId = teacher.get(0).get("group_id");
+
+        return jdbc.query("""
+                SELECT cs.id, cs.section_code, cs.section_name,
+                       s.id AS subject_id, s.subject_code, s.name AS subject_name,
+                       sem.id AS semester_id, sem.name AS semester_name, cs.status
+                FROM course_sections cs
+                JOIN subjects s ON s.id = cs.subject_id
+                JOIN semesters sem ON sem.id = cs.semester_id
+                WHERE cs.status NOT IN ('COMPLETED', 'CANCELLED')
+                  AND s.department_id = ?
+                  AND (s.group_id IS NULL OR s.group_id = CAST(? AS BIGINT))
+                  AND NOT EXISTS (
+                      SELECT 1 FROM teaching_assignments ta
+                      WHERE ta.course_section_id = cs.id AND ta.teacher_id = ?)
+                ORDER BY sem.academic_year DESC, sem.term_number DESC, s.name, cs.section_code
+                """,
+                (rs, row) -> new EligibleSection(
+                        rs.getLong("id"),
+                        rs.getString("section_code"),
+                        rs.getString("section_name"),
+                        rs.getLong("subject_id"),
+                        rs.getString("subject_code"),
+                        rs.getString("subject_name"),
+                        rs.getLong("semester_id"),
+                        rs.getString("semester_name"),
+                        rs.getString("status")),
+                departmentId, groupId, teacherId);
+    }
+
     @PostMapping
     @Transactional
     @ResponseStatus(HttpStatus.CREATED)
