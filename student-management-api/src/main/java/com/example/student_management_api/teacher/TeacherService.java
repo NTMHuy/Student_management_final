@@ -144,7 +144,7 @@ public class TeacherService {
      * COMPLETED/CANCELLED mới được xem là đã kết thúc.
      */
     private void requireConsistentWithExistingRoles(Long teacherId, Department newDepartment,
-                                                    Teacher.Status newStatus) {
+                                                    Teacher.Status newStatus, boolean departmentChanged) {
         departments.findByHeadTeacherId(teacherId).ifPresent(headOf -> {
             boolean leaving = !headOf.getId().equals(newDepartment.getId());
             boolean inactive = newStatus != Teacher.Status.ACTIVE;
@@ -154,32 +154,34 @@ public class TeacherService {
             }
         });
 
-        Integer foreign = jdbc.queryForObject("""
-                SELECT count(*)
-                FROM teaching_assignments ta
-                JOIN course_sections cs ON cs.id = ta.course_section_id
-                JOIN subjects s ON s.id = cs.subject_id
-                WHERE ta.teacher_id = ?
-                  AND cs.status NOT IN ('COMPLETED', 'CANCELLED')
-                  AND s.department_id IS DISTINCT FROM ?
-                """, Integer.class, teacherId, newDepartment.getId());
-        if (foreign != null && foreign > 0) {
-            throw Text.conflict("Giảng viên còn được phân công lớp học phần của khoa khác. "
-                    + "Hãy xử lý các phân công đó trước khi đổi khoa");
-        }
-
-        Integer advisoryInOtherDepartment = jdbc.queryForObject("""
-                SELECT count(*)
-                FROM homeroom_assignments ha
-                JOIN student_classes sc ON sc.id = ha.student_class_id
-                JOIN majors m ON m.id = sc.major_id
-                WHERE ha.teacher_id = ?
-                  AND ha.status = 'ACTIVE'
-                  AND m.department_id IS DISTINCT FROM ?
-                """, Integer.class, teacherId, newDepartment.getId());
-        if (advisoryInOtherDepartment != null && advisoryInOtherDepartment > 0) {
-            throw Text.conflict("Giảng viên còn phụ trách lớp cố vấn thuộc khoa khác. "
-                    + "Hãy kết thúc phân công cố vấn đó trước khi đổi khoa");
+        if (departmentChanged) {
+            Integer foreign = jdbc.queryForObject("""
+                    SELECT count(*)
+                    FROM teaching_assignments ta
+                    JOIN course_sections cs ON cs.id = ta.course_section_id
+                    JOIN subjects s ON s.id = cs.subject_id
+                    WHERE ta.teacher_id = ?
+                      AND cs.status NOT IN ('COMPLETED', 'CANCELLED')
+                      AND s.department_id IS DISTINCT FROM ?
+                    """, Integer.class, teacherId, newDepartment.getId());
+            if (foreign != null && foreign > 0) {
+                throw Text.conflict("Giảng viên còn được phân công lớp học phần của khoa khác. "
+                        + "Hãy xử lý các phân công đó trước khi đổi khoa");
+            }
+    
+            Integer advisoryInOtherDepartment = jdbc.queryForObject("""
+                    SELECT count(*)
+                    FROM homeroom_assignments ha
+                    JOIN student_classes sc ON sc.id = ha.student_class_id
+                    JOIN majors m ON m.id = sc.major_id
+                    WHERE ha.teacher_id = ?
+                      AND ha.status = 'ACTIVE'
+                      AND m.department_id IS DISTINCT FROM ?
+                    """, Integer.class, teacherId, newDepartment.getId());
+            if (advisoryInOtherDepartment != null && advisoryInOtherDepartment > 0) {
+                throw Text.conflict("Giảng viên còn phụ trách lớp cố vấn thuộc khoa khác. "
+                        + "Hãy kết thúc phân công cố vấn đó trước khi đổi khoa");
+            }
         }
     }
 
@@ -213,7 +215,8 @@ public class TeacherService {
             throw Text.badRequest("Không thể gán giảng viên vào khoa đã ngừng hoạt động");
         }
         if (selfId != null) {
-            requireConsistentWithExistingRoles(selfId, department, teacher.getStatus());
+            boolean departmentChanged = !department.getId().equals(teacher.getDepartmentId());
+            requireConsistentWithExistingRoles(selfId, department, teacher.getStatus(), departmentChanged);
         }
 
         teacher.setFullName(r.fullName().trim());
