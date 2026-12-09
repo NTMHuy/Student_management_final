@@ -1,5 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Teacher, TeacherFormData, TeacherStatus } from '../types';
+
+interface StatusImpact {
+  teacherId: number;
+  teacherName: string;
+  teachingAssignments: { sectionCode: string; sectionName: string; subjectName: string; semesterName: string; status: string }[];
+  advisoryAssignments: { classCode: string; className: string; majorName: string }[];
+}
 import { X, Save, UserPlus, ChevronDown } from 'lucide-react';
 import { apiRequest } from '@/lib/api/client';
 
@@ -35,6 +42,9 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [departmentsLoading, setDepartmentsLoading] = useState(false);
   const [departmentsError, setDepartmentsError] = useState('');
+  const [pendingStatusChange, setPendingStatusChange] = useState<TeacherFormData | null>(null);
+  const [statusImpact, setStatusImpact] = useState<StatusImpact | null>(null);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -88,15 +98,36 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
     }
   }, [initialData, isOpen]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveForm = async (data: TeacherFormData) => {
     setIsSubmitting(true);
     try {
-      await onSubmit(formData);
+      await onSubmit(data);
+      setPendingStatusChange(null);
+      setStatusImpact(null);
       onClose();
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (initialData && formData.status !== initialData.status) {
+      setIsCheckingStatus(true);
+      try {
+        const impact = await apiRequest<StatusImpact>(
+          `/api/teachers/${encodeURIComponent(initialData.id)}/status-impact`,
+        );
+        if (impact.teachingAssignments.length || impact.advisoryAssignments.length) {
+          setStatusImpact(impact);
+          setPendingStatusChange({ ...formData });
+          return;
+        }
+      } finally {
+        setIsCheckingStatus(false);
+      }
+    }
+    await saveForm(formData);
   };
 
   if (!isOpen) return null;
@@ -185,7 +216,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
                       name="gender"
                       value="male"
                       checked={formData.gender === 'male'}
-                      onChange={() => setFormData({ ...formData, gender: 'male' })}
+                      onChange={() => setFormData({ ...formData, gender: 'male', status: formData.status === 'maternity' ? 'active' : formData.status })}
                       className="text-secondary focus:ring-secondary"
                     />
                     <span>Nam</span>
@@ -332,7 +363,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
               >
                 <option value="active">Đang công tác</option>
                 <option value="leave">Tạm nghỉ công tác</option>
-                <option value="maternity">Nghỉ thai sản</option>
+                <option value="maternity" disabled={formData.gender !== 'female'}>Nghỉ thai sản (chỉ giảng viên nữ)</option>
                 <option value="transferred">Đã chuyển công tác</option>
               </select>
               <p className="mt-1 text-[11px] text-on-surface-variant">
@@ -355,7 +386,58 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
             </div>
           </form>
 
-          {/* Drawer Footer */}
+          {pendingStatusChange && statusImpact && (
+            <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
+              <div role="alertdialog" aria-modal="true" aria-labelledby="teacher-status-warning-title"
+                className="w-full max-w-lg rounded-2xl bg-surface-container-lowest p-6 shadow-2xl">
+                <h3 id="teacher-status-warning-title" className="text-base font-bold text-on-surface">
+                  Xác nhận thay đổi trạng thái giảng viên
+                </h3>
+                <p className="mt-2 text-sm text-on-surface-variant">
+                  {statusImpact.teacherName} hiện vẫn đang được phân công các công việc dưới đây.
+                  Nếu tiếp tục, trạng thái công tác sẽ thay đổi nhưng các phân công hiện tại vẫn được giữ nguyên.
+                </p>
+                {statusImpact.teachingAssignments.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-semibold text-on-surface">Lớp học phần đang giảng dạy ({statusImpact.teachingAssignments.length})</p>
+                    <ul className="mt-1 max-h-32 list-disc space-y-1 overflow-y-auto pl-5 text-sm text-on-surface-variant">
+                      {statusImpact.teachingAssignments.map((item) => (
+                        <li key={`${item.sectionCode}-${item.semesterName}`}>
+                          {item.sectionCode} – {item.sectionName} ({item.subjectName}, {item.semesterName})
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {statusImpact.advisoryAssignments.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-semibold text-on-surface">Lớp cố vấn học tập ({statusImpact.advisoryAssignments.length})</p>
+                    <ul className="mt-1 max-h-32 list-disc space-y-1 overflow-y-auto pl-5 text-sm text-on-surface-variant">
+                      {statusImpact.advisoryAssignments.map((item) => (
+                        <li key={item.classCode}>{item.classCode} – {item.className} ({item.majorName})</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <p className="mt-4 text-xs text-error">
+                  Hãy xác nhận rằng bạn muốn đổi trạng thái và giữ nguyên các phân công này.
+                </p>
+                <div className="mt-5 flex justify-end gap-2">
+                  <button type="button" onClick={() => { setPendingStatusChange(null); setStatusImpact(null); }}
+                    className="rounded-xl border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface">
+                    Quay lại
+                  </button>
+                  <button type="button" disabled={isSubmitting}
+                    onClick={() => pendingStatusChange && void saveForm(pendingStatusChange)}
+                    className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50">
+                    {isSubmitting ? 'Đang lưu...' : 'Xác nhận thay đổi'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+                    {/* Drawer Footer */}
           <div className="p-4 px-6 bg-surface-container-low border-t border-outline-variant/20 flex items-center justify-end gap-3">
             <button
               type="button"
@@ -371,7 +453,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
               className="px-5 py-2.5 rounded-xl bg-primary-container text-on-primary hover:bg-primary text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              <span>{isSubmitting ? 'Đang lưu...' : 'Lưu hồ sơ giảng viên'}</span>
+              <span>{isCheckingStatus ? 'Đang kiểm tra phân công...' : isSubmitting ? 'Đang lưu...' : 'Lưu hồ sơ giảng viên'}</span>
             </button>
           </div>
         </div>
