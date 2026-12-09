@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Teacher, TeacherFormData, TeacherStatus } from '../types';
+import { X, Save, UserPlus, ChevronDown } from 'lucide-react';
+import { apiRequest } from '@/lib/api/client';
 
 interface StatusImpact {
   teacherId: number;
@@ -7,8 +9,6 @@ interface StatusImpact {
   teachingAssignments: { sectionCode: string; sectionName: string; subjectName: string; semesterName: string; status: string }[];
   advisoryAssignments: { classCode: string; className: string; majorName: string }[];
 }
-import { X, Save, UserPlus, ChevronDown } from 'lucide-react';
-import { apiRequest } from '@/lib/api/client';
 
 interface DepartmentOption { id: string; departmentCode: string; name: string; status: string; }
 
@@ -449,7 +449,7 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
             <button
               type="submit"
               form="teacher-drawer-form"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isCheckingStatus}
               className="px-5 py-2.5 rounded-xl bg-primary-container text-on-primary hover:bg-primary text-xs font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
