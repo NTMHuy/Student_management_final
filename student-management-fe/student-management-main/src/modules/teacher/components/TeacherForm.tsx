@@ -115,7 +115,8 @@ export const TeacherForm: React.FC<TeacherFormProps> = ({
     if (formData.status === 'maternity' && formData.gender !== 'female') {
       window.alert('Chỉ giảng viên nữ mới được chọn trạng thái nghỉ thai sản.');
       return;
-    }\n    if (initialData && formData.status !== initialData.status) {
+    }
+    if (initialData && formData.status !== initialData.status) {
       setIsCheckingStatus(true);
       try {
         const impact = await apiRequest<StatusImpact>(
