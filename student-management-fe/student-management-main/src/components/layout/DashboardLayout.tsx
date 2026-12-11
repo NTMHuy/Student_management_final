@@ -15,7 +15,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
   const { role, isAuthenticated, isLoading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const teacherAllowed = ['/dashboard', '/students', '/classes', '/grades', '/attendance', '/settings'];
+  const teacherAllowed = ['/dashboard', '/my-classes', '/my-advisory-classes', '/grades', '/attendance', '/settings'];
   const teacherCanAccess = teacherAllowed.some((path) => pathname === path || pathname.startsWith(path + '/'));
 
   useEffect(() => {

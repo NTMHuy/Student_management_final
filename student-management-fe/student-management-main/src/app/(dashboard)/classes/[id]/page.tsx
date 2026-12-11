@@ -1,5 +1,5 @@
-import ClassDetailPage from '@/modules/class/components/ClassDetailPage';
+import { redirect } from 'next/navigation';
 
-export default function Page({ params }: { params?: { id: string } }) {
-  return <ClassDetailPage params={params} />;
+export default function StudentClassDetailRoute() {
+  redirect('/classes');
 }

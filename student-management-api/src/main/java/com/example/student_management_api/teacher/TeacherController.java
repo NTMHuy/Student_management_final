@@ -43,6 +43,13 @@ public class TeacherController {
         return service.get(id);
     }
 
+    @GetMapping("/{id}/status-impact")
+    public TeacherService.StatusImpact statusImpact(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        actors.from(jwt).requireAdmin();
+        return service.statusImpact(id);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TeacherResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TeacherRequest request) {

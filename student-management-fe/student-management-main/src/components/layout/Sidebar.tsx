@@ -11,9 +11,14 @@ import {
   Users,
   UserCog,
   School,
+  Building2,
+  Network,
   BookOpen,
   ClipboardList,
   ClipboardCheck,
+  CalendarDays,
+  Layers,
+  UserPlus,
   CalendarCheck,
   History,
   Settings,
@@ -53,22 +58,42 @@ export const navigationConfig: NavSection[] = [
     title: 'QUẢN LÝ',
     items: [
       {
-        label: 'Học sinh',
+        label: 'Lớp học phần được phân công',
+        href: '/my-classes',
+        icon: GraduationCap,
+      },
+      {
+        label: 'Lớp cố vấn học tập',
+        href: '/my-advisory-classes',
+        icon: School,
+      },
+      {
+        label: 'Quản lý sinh viên',
         href: '/students',
         icon: GraduationCap,
       },
       {
-        label: 'Giáo viên',
+        label: 'Giảng viên',
         href: '/teachers',
         icon: Users,
       },
       {
-        label: 'Lớp học',
+        label: 'Khoa',
+        href: '/departments',
+        icon: Building2,
+      },
+      {
+        label: 'Ngành đào tạo',
+        href: '/majors',
+        icon: Network,
+      },
+      {
+        label: 'Lớp sinh viên',
         href: '/classes',
         icon: School,
       },
       {
-        label: 'Môn học',
+        label: 'Môn học phần',
         href: '/subjects',
         icon: BookOpen,
       },
@@ -78,9 +103,34 @@ export const navigationConfig: NavSection[] = [
         icon: UserCog,
       },
       {
+        label: 'Tổ bộ môn',
+        href: '/department-groups',
+        icon: Layers,
+      },
+      {
+        label: 'Học kỳ',
+        href: '/semesters',
+        icon: CalendarDays,
+      },
+      {
+        label: 'Lớp học phần',
+        href: '/course-sections',
+        icon: BookOpen,
+      },
+      {
+        label: 'Đăng ký học phần',
+        href: '/enrollments',
+        icon: UserPlus,
+      },
+      {
         label: 'Phân công giảng dạy',
         href: '/assignments',
         icon: ClipboardList,
+      },
+      {
+        label: 'Phân công cố vấn học tập',
+        href: '/advisory-assignments',
+        icon: GraduationCap,
       },
     ],
   },
@@ -116,9 +166,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       ...section,
       items: section.items.filter((item) => {
         if (isLoading || !isAuthenticated) return false;
-        if (role === 'admin') return true;
+        if (role === 'admin') return !['/my-classes', '/my-advisory-classes'].includes(item.href);
         // Teachers only need class/student work, grades, attendance and profile settings.
-        return ['/dashboard', '/students', '/classes', '/grades', '/attendance'].some(
+        return ['/dashboard', '/my-classes', '/my-advisory-classes', '/grades', '/attendance'].some(
           (href) => item.href === href || (href === '/attendance' && item.href === '/attendance/history'),
         );
       }),
@@ -145,7 +195,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 EduManage
               </span>
               <span className="text-[11px] font-medium text-on-surface-variant truncate tracking-wider uppercase">
-                Quản Lý Trường Học
+                Quản Lý Sinh Viên
               </span>
             </div>
           </div>

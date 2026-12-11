@@ -13,4 +13,10 @@ export const API_ENDPOINTS = {
   attendance: "/api/attendance",
   assignments: "/api/teaching-assignments",
   dashboard: "/api/dashboard/summary",
+  departments: "/api/departments",
+  departmentGroups: "/api/department-groups",
+  semesters: "/api/semesters",
+  courseSections: "/api/course-sections",
+  courseSessions: "/api/course-sessions",
+  enrollments: "/api/enrollments",
 } as const;

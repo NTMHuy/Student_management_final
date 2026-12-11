@@ -1,6 +1,7 @@
 import React from 'react';
 import { Teacher } from '../types';
 import { Eye, Edit2, Trash2, Loader2, UserX } from 'lucide-react';
+import { TEACHER_STATUS_MAP } from '../constants';
 
 interface TeacherTableProps {
   teachers: Teacher[];
@@ -21,7 +22,7 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
     return (
       <div className="bg-surface-container-lowest rounded-2xl p-8 flex flex-col items-center justify-center gap-3">
         <Loader2 className="w-[32px] h-[32px] text-primary animate-spin" />
-        <p className="text-sm text-on-surface-variant font-medium">Đang tải danh sách giáo viên...</p>
+        <p className="text-sm text-on-surface-variant font-medium">Đang tải danh sách giảng viên...</p>
       </div>
     );
   }
@@ -32,9 +33,9 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
         <div className="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-outline">
           <UserX className="w-[28px] h-[28px]" />
         </div>
-        <h3 className="text-base font-semibold text-on-surface">Không tìm thấy giáo viên</h3>
+        <h3 className="text-base font-semibold text-on-surface">Không tìm thấy giảng viên</h3>
         <p className="text-xs text-on-surface-variant max-w-sm">
-          Không có thông tin giáo viên nào phù hợp với điều kiện tìm kiếm hiện tại.
+          Không có thông tin giảng viên nào phù hợp với điều kiện tìm kiếm hiện tại.
         </p>
       </div>
     );
@@ -47,10 +48,10 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
           <thead>
             <tr className="bg-surface-container-low text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider select-none h-11">
               <th className="py-3.5 pl-6 pr-3 text-center w-14">STT</th>
-              <th className="py-3.5 px-3">Mã GV</th>
+              <th className="py-3.5 px-3">Mã giảng viên</th>
               <th className="py-3.5 px-4 min-w-[220px]">Họ và tên &amp; Chức vụ</th>
-              <th className="py-3.5 px-4">Tổ chuyên môn</th>
-              <th className="py-3.5 px-4">Môn giảng dạy</th>
+              <th className="py-3.5 px-4">Khoa / đơn vị</th>
+              <th className="py-3.5 px-4">Học vị</th>
               <th className="py-3.5 px-4">Email</th>
               <th className="py-3.5 px-4">Số điện thoại</th>
               <th className="py-3.5 px-4 text-center">Trạng thái</th>
@@ -60,7 +61,7 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
           <tbody className="divide-y divide-outline-variant/15 text-sm text-on-surface">
             {teachers.map((teacher, index) => {
               const indexStr = (index + 1).toString().padStart(2, '0');
-              const isLeave = teacher.status === 'leave';
+              const isLeave = teacher.status !== 'active';
 
               return (
                 <tr
@@ -103,10 +104,8 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
                     {teacher.department}
                   </td>
 
-                  <td className="py-3.5 px-4">
-                    <span className="px-2.5 py-0.5 rounded-full bg-surface-container text-xs text-on-surface font-medium">
-                      {teacher.subjectTaught}
-                    </span>
+                  <td className="py-3.5 px-4 text-xs text-on-surface-variant">
+                    {teacher.degree || 'Chưa cập nhật'}
                   </td>
 
                   <td className="py-3.5 px-4 font-mono text-xs text-on-surface-variant">
@@ -118,17 +117,13 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
                   </td>
 
                   <td className="py-3.5 px-4 text-center">
-                    {isLeave ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-error-container text-error text-[11px] font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-error" />
-                        Nghỉ thai sản
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed text-[11px] font-semibold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-tertiary-container" />
-                        Đang công tác
-                      </span>
-                    )}
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                        isLeave ? 'bg-error-container text-error' : 'bg-tertiary-fixed text-on-tertiary-fixed'
+                      }`}
+                    >
+                      {TEACHER_STATUS_MAP[teacher.status].label}
+                    </span>
                   </td>
 
                   <td className="py-3.5 pl-3 pr-6 text-right">
@@ -153,7 +148,7 @@ export const TeacherTable: React.FC<TeacherTableProps> = ({
                         type="button"
                         onClick={() => onDelete(teacher)}
                         className="w-8 h-8 rounded-lg flex items-center justify-center text-outline hover:bg-error-container hover:text-error transition-colors cursor-pointer"
-                        title="Xóa giáo viên"
+                        title="Xóa hồ sơ giảng viên"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

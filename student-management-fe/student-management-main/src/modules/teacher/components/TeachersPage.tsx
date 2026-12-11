@@ -63,10 +63,10 @@ export default function TeachersPage() {
   const handleCreateOrUpdate = async (formData: TeacherFormData) => {
     if (editingTeacher) {
       await updateTeacher(editingTeacher.id, formData);
-      showToast('Cập nhật hồ sơ giáo viên thành công.');
+      showToast('Cập nhật hồ sơ giảng viên thành công.');
     } else {
       await createTeacher(formData);
-      showToast('Thêm hồ sơ giáo viên mới thành công.');
+      showToast('Thêm hồ sơ giảng viên mới thành công.');
     }
   };
 
@@ -76,7 +76,7 @@ export default function TeachersPage() {
     try {
       await deleteTeacher(deletingTeacher.id);
       setDeletingTeacher(null);
-      showToast('Đã xóa thông tin giáo viên khỏi hệ thống.');
+      showToast('Đã xóa thông tin giảng viên khỏi hệ thống.');
     } finally {
       setIsDeleting(false);
     }
@@ -111,22 +111,22 @@ export default function TeachersPage() {
           <Breadcrumb
             items={[
               { label: 'Quản lý', href: '/teachers' },
-              { label: 'Giáo viên', isCurrent: true },
+              { label: 'Giảng viên', isCurrent: true },
             ]}
           />
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mt-1">
             <div className="flex flex-col">
               <div className="flex items-center gap-3">
                 <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
-                  Quản lý Giáo viên
+                  Quản lý Giảng viên
                 </h1>
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-fixed text-primary text-xs font-semibold">
                   <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                  Tổng số: {teachers.length} giáo viên theo bộ lọc
+                  Tổng số: {teachers.length} giảng viên theo bộ lọc
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-on-surface-variant mt-1 max-w-2xl leading-relaxed">
-                Quản lý danh sách nhân sự sư phạm, phân công tổ bộ môn, liên hệ và trạng thái công tác.
+                Quản lý danh sách hồ sơ giảng viên, khoa công tác, học vị và trạng thái công tác.
               </p>
             </div>
 
@@ -134,7 +134,7 @@ export default function TeachersPage() {
             <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
               <button
                 type="button"
-                onClick={() => alert('Đang xuất danh sách giáo viên ra file Excel (.xlsx)...')}
+                onClick={() => alert('Đang xuất danh sách giảng viên ra file Excel (.xlsx)...')}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-semibold text-xs sm:text-sm shadow-sm transition-all border border-outline-variant/20 cursor-pointer"
               >
                 <Download className="w-4 h-4 text-secondary" />
@@ -149,7 +149,7 @@ export default function TeachersPage() {
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-container text-on-primary hover:bg-primary font-semibold text-xs sm:text-sm shadow hover:shadow-md transition-all cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
-                <span>Thêm giáo viên</span>
+                <span>Thêm giảng viên</span>
               </button>
             </div>
           </div>
@@ -169,13 +169,13 @@ export default function TeachersPage() {
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold text-on-surface font-mono">{activeTeachers}</span>
-              <span className="text-xs text-on-surface-variant">giáo viên</span>
+              <span className="text-xs text-on-surface-variant">giảng viên</span>
             </div>
             <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-outline-variant/10 text-xs">
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-bold text-[10px]">
                 {totalItems ? (activeTeachers / totalItems * 100).toFixed(1) : '0.0'}%
               </span>
-              <span className="text-on-surface-variant">Chiếm biên chế toàn trường</span>
+              <span className="text-on-surface-variant">Tỷ lệ trên tổng giảng viên</span>
             </div>
           </div>
 
@@ -183,19 +183,19 @@ export default function TeachersPage() {
           <div className="p-5 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/20 flex flex-col justify-between relative overflow-hidden group">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-                Nghỉ phép / Thai sản
+                Tạm nghỉ công tác
               </span>
               <CalendarX className="w-5 h-5 text-error" />
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold text-on-surface font-mono">{leaveTeachers}</span>
-              <span className="text-xs text-on-surface-variant">giáo viên</span>
+              <span className="text-xs text-on-surface-variant">giảng viên</span>
             </div>
             <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-outline-variant/10 text-xs">
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-error-container text-error font-bold text-[10px]">
                 Tạm hoãn
               </span>
-              <span className="text-on-surface-variant">Đã có GV dạy thay thế</span>
+              <span className="text-on-surface-variant">Theo dõi trạng thái công tác</span>
             </div>
           </div>
 
@@ -209,7 +209,7 @@ export default function TeachersPage() {
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold text-on-surface font-mono">{transferredTeachers}</span>
-              <span className="text-xs text-on-surface-variant">giáo viên</span>
+              <span className="text-xs text-on-surface-variant">giảng viên</span>
             </div>
             <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-outline-variant/10 text-xs">
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-bold text-[10px]">
@@ -223,19 +223,19 @@ export default function TeachersPage() {
           <div className="p-5 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/20 flex flex-col justify-between relative overflow-hidden group">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-                Tổ chuyên môn
+                Khoa / đơn vị
               </span>
               <Layers className="w-5 h-5 text-tertiary" />
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-bold text-on-surface font-mono">{departmentCount}</span>
-              <span className="text-xs text-on-surface-variant">tổ bộ môn</span>
+              <span className="text-xs text-on-surface-variant">khoa / đơn vị</span>
             </div>
             <div className="flex items-center gap-1.5 mt-3 pt-2 border-t border-outline-variant/10 text-xs">
               <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-surface-container text-on-surface font-bold text-[10px]">
                 Quy chuẩn
               </span>
-              <span className="text-on-surface-variant">Toán, Văn, Anh, KHTN...</span>
+              <span className="text-on-surface-variant">Khoa và đơn vị trực thuộc trường</span>
             </div>
           </div>
         </div>
@@ -266,7 +266,7 @@ export default function TeachersPage() {
             totalItems={totalItems}
             pageSize={pageSize}
             onPageChange={(p) => setCurrentPage(p)}
-            itemLabel="giáo viên"
+            itemLabel="giảng viên"
           />
         </div>
 

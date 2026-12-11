@@ -1,5 +1,5 @@
-import TeacherDetailPage from '@/modules/teacher/components/TeacherDetailPage';
+import { redirect } from 'next/navigation';
 
-export default function Page({ params }: { params?: { id: string } }) {
-  return <TeacherDetailPage params={params} />;
+export default function LecturerDetailRoute() {
+  redirect('/teachers');
 }

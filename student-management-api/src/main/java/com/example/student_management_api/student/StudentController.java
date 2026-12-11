@@ -33,15 +33,21 @@ public class StudentController {
     public List<StudentResponse> list(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) String gradeLevel,
-            @RequestParam(required = false) String className,
+            @RequestParam(required = false) Long studentClassId,
+            @RequestParam(required = false) Long majorId,
             @RequestParam(required = false) String status) {
-        return service.list(actors.from(jwt), search, gradeLevel, className, status);
+        return service.list(actors.from(jwt), search, studentClassId, majorId, status);
     }
 
     @GetMapping("/{id}")
     public StudentResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
         return service.get(actors.from(jwt), id);
+    }
+
+    @GetMapping("/{id}/deletion-check")
+    public StudentService.DeletionCheck deletionCheck(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.deletionCheck(actors.from(jwt), id);
     }
 
     @PostMapping
@@ -57,8 +63,7 @@ public class StudentController {
     }
 
     @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
-        service.delete(actors.from(jwt), id);
+    public StudentService.DeleteResult delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        return service.delete(actors.from(jwt), id);
     }
 }

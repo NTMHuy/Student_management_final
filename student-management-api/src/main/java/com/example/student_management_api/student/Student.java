@@ -2,6 +2,7 @@ package com.example.student_management_api.student;
 
 import com.example.student_management_api.common.Gender;
 import com.example.student_management_api.schoolclass.SchoolClass;
+import com.example.student_management_api.studentclass.StudentClass;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -22,7 +23,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 @Table(name = "students")
 public class Student {
 
-    public enum Status { ACTIVE, SUSPENDED, TRANSFERRED }
+    public enum Status { ACTIVE, SUSPENDED, TRANSFERRED, GRADUATED, ARCHIVED }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -42,11 +43,19 @@ public class Student {
     private Gender gender;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "class_id", nullable = false)
+    @JoinColumn(name = "student_class_id", nullable = false)
+    private StudentClass studentClass;
+
+    /**
+     * Quan hệ tương thích tạm thời với module quản lý lớp phổ thông cũ.
+     * Sinh viên đại học sử dụng studentClass; không gán đồng thời schoolClass.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "class_id")
     private SchoolClass schoolClass;
 
-    @Column(name = "parent_email", length = 255)
-    private String parentEmail;
+    @Column(length = 255)
+    private String email;
 
     @Column(length = 20)
     private String phone;
@@ -80,11 +89,14 @@ public class Student {
     public Gender getGender() { return gender; }
     public void setGender(Gender gender) { this.gender = gender; }
 
+    public StudentClass getStudentClass() { return studentClass; }
+    public void setStudentClass(StudentClass studentClass) { this.studentClass = studentClass; }
+
     public SchoolClass getSchoolClass() { return schoolClass; }
     public void setSchoolClass(SchoolClass schoolClass) { this.schoolClass = schoolClass; }
 
-    public String getParentEmail() { return parentEmail; }
-    public void setParentEmail(String parentEmail) { this.parentEmail = parentEmail; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 
     public String getPhone() { return phone; }
     public void setPhone(String phone) { this.phone = phone; }
@@ -96,4 +108,5 @@ public class Student {
     public void setStatus(Status status) { this.status = status; }
 
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
 }

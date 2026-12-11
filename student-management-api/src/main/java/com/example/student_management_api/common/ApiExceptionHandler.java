@@ -39,7 +39,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorBody> handleIntegrity(DataIntegrityViolationException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorBody("Dữ liệu bị trùng hoặc đang được sử dụng ở nơi khác"));
+                .body(new ErrorBody("Không thể thực hiện thao tác vì dữ liệu đang được liên kết hoặc vi phạm ràng buộc. Hãy kiểm tra các hồ sơ liên quan."));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

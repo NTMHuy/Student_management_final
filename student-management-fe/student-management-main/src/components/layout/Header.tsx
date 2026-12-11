@@ -1,14 +1,12 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';import { useAuth, UserRole } from '@/lib/auth/AuthContext';
+import React, { useState, useRef, useEffect } from 'react';import { useAuth } from '@/lib/auth/AuthContext';
 import { useRouter } from 'next/navigation';
 import {
   Search,
   Bell,
   ChevronDown,
   Menu,
-  Shield,
-  GraduationCap,
   LogOut,
   User as UserIcon,
 } from 'lucide-react';
@@ -18,26 +16,26 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
-  const { user, role, switchRole, logout } = useAuth();
+  const { user, role, logout } = useAuth();
   const router = useRouter();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const bellRef = useRef<HTMLDivElement>(null);
+  const [isBellOpen, setIsBellOpen] = useState(false);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setIsDropdownOpen(false);
       }
+      if (bellRef.current && !bellRef.current.contains(event.target as Node)) {
+        setIsBellOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  const handleRoleChange = (newRole: UserRole) => {
-    switchRole(newRole);
-    setIsDropdownOpen(false);
-  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,15 +70,25 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
 
       {/* Right: Notifications & User profile */}
       <div className="flex items-center gap-3 sm:gap-5">
-        {/* Notifications */}
-        <button
-          type="button"
-          className="relative p-2 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
-          title="Thông báo hệ thống"
-        >
-          <Bell className="w-5 h-5" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-error ring-2 ring-surface-container-lowest" />
-        </button>
+        {/* Notifications: hệ thống chưa có thông báo nên chỉ mở khung trống, không còn chấm đỏ giả */}
+        <div className="relative" ref={bellRef}>
+          <button
+            type="button"
+            onClick={() => setIsBellOpen(!isBellOpen)}
+            className="relative p-2 rounded-xl text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors"
+            title="Thông báo"
+            aria-label="Thông báo"
+            aria-expanded={isBellOpen}
+          >
+            <Bell className="w-5 h-5" />
+          </button>
+          {isBellOpen && (
+            <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-surface-container-lowest shadow-2xl border border-outline-variant/30 p-4 z-50 text-center">
+              <p className="text-xs font-semibold text-on-surface">Chưa có thông báo</p>
+              <p className="text-[11px] text-on-surface-variant mt-1">Thông báo hệ thống sẽ hiển thị tại đây khi được hỗ trợ.</p>
+            </div>
+          )}
+        </div>
 
         <div className="h-6 w-px bg-outline-variant/30 hidden sm:block" />
 
@@ -116,34 +124,10 @@ export const Header: React.FC<HeaderProps> = ({ onToggleSidebar }) => {
               </div>
 
               <div className="px-3 py-1.5">
-                <p className="text-[10px] font-bold text-outline uppercase tracking-wider">
-                  Chuyển vai trò thử nghiệm
-                </p>
+                <p className="text-[10px] font-bold text-outline uppercase tracking-wider">Vai trò</p>
+                <p className="text-xs text-on-surface mt-0.5">{role === 'admin' ? 'Quản trị viên (Admin)' : 'Giáo viên (Teacher)'}</p>
+                <p className="text-[11px] text-on-surface-variant mt-1">Muốn đổi vai trò, hãy đăng xuất và đăng nhập bằng tài khoản khác.</p>
               </div>
-
-              <button
-                onClick={() => handleRoleChange('admin')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                  role === 'admin'
-                    ? 'bg-primary-container text-on-primary font-semibold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <Shield className="w-4 h-4" />
-                <span>Quản trị viên (Admin)</span>
-              </button>
-
-              <button
-                onClick={() => handleRoleChange('teacher')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors ${
-                  role === 'teacher'
-                    ? 'bg-primary-container text-on-primary font-semibold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <GraduationCap className="w-4 h-4" />
-                <span>Giáo viên (Teacher)</span>
-              </button>
 
               <div className="my-1 border-t border-outline-variant/20" />
 

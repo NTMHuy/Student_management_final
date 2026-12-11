@@ -1,27 +1,6 @@
-export type GradeRank = 'Giỏi' | 'Khá' | 'Đạt' | 'Chưa đạt';
-
-export type GradeField = 'tx1' | 'tx2' | 'tx3' | 'gk' | 'ck';
-
-export interface StudentGradeRecord {
-  /** id học sinh (dạng chuỗi) - khóa của dòng trong bảng điểm */
-  id: string;
-  studentId: number;
-  studentCode: string;
-  fullName: string;
-  avatarInitials: string;
-  tx1: number | null; // Miệng
-  tx2: number | null; // 15 Phút
-  tx3: number | null; // 1 Tiết
-  gk: number | null;  // Giữa kỳ (x2)
-  ck: number | null;  // Cuối kỳ (x3)
-  avgScore: number | null;
-  rank: GradeRank | null;
-}
-
-export interface GradeFiltersState {
-  classId: string;
-  subjectId: string;
-  /** "<năm học>|<học kỳ>", ví dụ "2025-2026|1" */
-  semester: string;
-  viewType: 'all' | 'tx' | 'exam';
-}
+export type GradeComponent = 'PROCESS' | 'MIDTERM' | 'FINAL';
+export interface GradeScore { id:number|null; componentType:GradeComponent; attemptNumber:number; score:number|null; note:string|null }
+export type EnrollmentStatus = 'REGISTERED' | 'ACTIVE' | 'COMPLETED' | 'FAILED' | 'WITHDRAWN';
+export interface StudentGradeRecord { id:string; enrollmentStatus:EnrollmentStatus; enrollmentId:number; studentId:number; studentCode:string; fullName:string; scores:GradeScore[]; processAverage:number|null; midtermScore:number|null; finalScore:number|null; totalScore:number|null; processWeight:number; midtermWeight:number; finalWeight:number; attendanceWeight:number; attendanceScore:number|null; examBanned:boolean; examBanOverride:boolean|null; examBanOverrideNote:string|null; heldSessions:number; unexcusedCount:number; lateCount:number; excusedCount:number }
+export interface GradeFiltersState { courseSectionId:string }
+export type ExamBanChoice = 'BAN' | 'ALLOW' | 'AUTO';

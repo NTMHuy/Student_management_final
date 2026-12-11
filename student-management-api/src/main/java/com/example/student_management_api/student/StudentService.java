@@ -3,161 +3,182 @@ package com.example.student_management_api.student;
 import com.example.student_management_api.auth.Actor;
 import com.example.student_management_api.common.Gender;
 import com.example.student_management_api.common.Text;
-import com.example.student_management_api.schoolclass.SchoolClass;
-import com.example.student_management_api.schoolclass.SchoolClassRepository;
+import com.example.student_management_api.studentclass.StudentClass;
+import com.example.student_management_api.studentclass.StudentClassRepository;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Phân quyền: ADMIN thao tác mọi học sinh; giáo viên chỉ thấy và thao tác học sinh
- * thuộc lớp mình chủ nhiệm.
+ * Quản lý hồ sơ sinh viên đại học.
+ * Hồ sơ có lịch sử học tập được lưu trữ thay vì xóa vật lý.
  */
 @Service
 @Transactional(readOnly = true)
 public class StudentService {
 
-    private final StudentRepository students;
-    private final SchoolClassRepository classes;
+    public record DeletionCheck(
+            boolean canDelete,
+            long enrollmentCount,
+            long universityAttendanceCount,
+            long universityGradeCount,
+            long legacyAttendanceCount,
+            long legacyGradeCount,
+            long classLeadershipCount,
+            String message) {}
 
-    public StudentService(StudentRepository students, SchoolClassRepository classes) {
+    public record DeleteResult(boolean deleted, boolean archived, String message) {}
+
+    private final StudentRepository students;
+    private final StudentClassRepository studentClasses;
+
+    public StudentService(StudentRepository students, StudentClassRepository studentClasses) {
         this.students = students;
-        this.classes = classes;
+        this.studentClasses = studentClasses;
     }
 
     public List<StudentResponse> list(
-            Actor actor, String search, String gradeLevel, String className, String status) {
+            Actor actor, String search, Long studentClassId, Long majorId, String status) {
+        actor.requireAdmin();
+
         String q = Text.normalizeQuery(search);
-        String grade = Text.normalizeQuery(gradeLevel);
-        String cls = Text.normalizeQuery(className);
         Student.Status st = Text.parseEnum(Student.Status.class, status, "Trạng thái không hợp lệ");
 
-        List<Student> source;
-        if (actor.isAdmin()) {
-            source = students.findAllWithClass();
-        } else if (actor.teacherId() == null) {
-            source = List.of();
-        } else {
-            source = students.findAllByHomeroomTeacher(actor.teacherId());
-        }
-
-        return source.stream()
+        return students.findAllByOrderByStudentCode().stream()
+                .filter(s -> s.getStudentClass() != null)
                 .filter(s -> q.isEmpty()
                         || Text.containsIgnoreCase(s.getStudentCode(), q)
                         || Text.containsIgnoreCase(s.getFullName(), q)
-                        || Text.containsIgnoreCase(s.getParentEmail(), q)
+                        || Text.containsIgnoreCase(s.getEmail(), q)
                         || Text.containsIgnoreCase(s.getPhone(), q))
-                .filter(s -> grade.isEmpty() || String.valueOf(s.getSchoolClass().getGradeLevel()).equals(grade))
-                .filter(s -> cls.isEmpty() || s.getSchoolClass().getClassName().equalsIgnoreCase(cls))
+                .filter(s -> studentClassId == null
+                        || s.getStudentClass().getId().equals(studentClassId))
+                .filter(s -> majorId == null
+                        || s.getStudentClass().getMajor().getId().equals(majorId))
                 .filter(s -> st == null || s.getStatus() == st)
                 .map(StudentResponse::from)
                 .toList();
     }
 
     public StudentResponse get(Actor actor, Long id) {
-        Student student = findVisible(actor, id);
+        actor.requireAdmin();
+        Student student = students.findWithStudentClassById(id)
+                .filter(s -> s.getStudentClass() != null)
+                .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
         return StudentResponse.from(student);
     }
 
     @Transactional
     public StudentResponse create(Actor actor, StudentRequest request) {
-        SchoolClass target = resolveClass(request);
-        ensureCanManage(actor, target);
-        ensureCapacity(target);
+        actor.requireAdmin();
+        StudentClass target = resolveStudentClass(request.studentClassId());
 
         Student student = new Student();
         apply(student, request, target);
-        // Mã tạm để thỏa NOT NULL / UNIQUE, rồi đặt mã thật theo id vừa sinh
         student.setStudentCode("TMP-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12));
         students.saveAndFlush(student);
-        student.setStudentCode(String.format("HS%05d", student.getId()));
+        student.setStudentCode(String.format("SV%06d", student.getId()));
         return StudentResponse.from(student);
     }
 
     @Transactional
     public StudentResponse update(Actor actor, Long id, StudentRequest request) {
-        Student student = findVisible(actor, id);
-        ensureCanManage(actor, student.getSchoolClass());
-
-        SchoolClass target = resolveClass(request);
-        if (!target.getId().equals(student.getSchoolClass().getId())) {
-            ensureCanManage(actor, target);
-            ensureCapacity(target);
+        actor.requireAdmin();
+        Student student = students.findWithStudentClassByIdForUpdate(id)
+                .filter(s -> s.getStudentClass() != null)
+                .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
+        if (student.getStatus() == Student.Status.ARCHIVED) {
+            throw Text.conflict("Hồ sơ đã lưu trữ, không thể chỉnh sửa");
         }
-
+        StudentClass target = resolveStudentClass(request.studentClassId());
         apply(student, request, target);
         return StudentResponse.from(student);
     }
 
+    public DeletionCheck deletionCheck(Actor actor, Long id) {
+        actor.requireAdmin();
+        Student student = students.findWithStudentClassById(id)
+                .filter(s -> s.getStudentClass() != null)
+                .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
+        return toDeletionCheck(students.getDeletionStats(student.getId()));
+    }
+
     @Transactional
-    public void delete(Actor actor, Long id) {
-        Student student = findVisible(actor, id);
-        ensureCanManage(actor, student.getSchoolClass());
-        students.delete(student); // class_leaders.student_id: ON DELETE CASCADE
-    }
+    public DeleteResult delete(Actor actor, Long id) {
+        actor.requireAdmin();
+        Student student = students.findWithStudentClassByIdForUpdate(id)
+                .filter(s -> s.getStudentClass() != null)
+                .orElseThrow(() -> Text.notFound("Không tìm thấy hồ sơ sinh viên đại học"));
 
-    // ---------- nội bộ ----------
-
-    /** Học sinh ngoài phạm vi của giáo viên được coi như không tồn tại (404). */
-    private Student findVisible(Actor actor, Long id) {
-        Student student = students.findWithClassById(id)
-                .orElseThrow(() -> Text.notFound("Không tìm thấy học sinh"));
-        if (!canManage(actor, student.getSchoolClass())) {
-            throw Text.notFound("Không tìm thấy học sinh");
+        DeletionCheck check = toDeletionCheck(students.getDeletionStats(id));
+        if (check.canDelete()) {
+            students.delete(student);
+            return new DeleteResult(true, false, "Đã xóa hồ sơ sinh viên vì chưa phát sinh dữ liệu học tập hoặc liên kết lịch sử.");
         }
-        return student;
-    }
 
-    private boolean canManage(Actor actor, SchoolClass schoolClass) {
-        if (actor.isAdmin()) {
-            return true;
+        if (student.getStatus() != Student.Status.ARCHIVED) {
+            student.setStatus(Student.Status.ARCHIVED);
         }
-        return schoolClass.getHomeroomTeacher() != null
-                && actor.isTeacherWithId(schoolClass.getHomeroomTeacher().getId());
+        return new DeleteResult(false, true,
+                "Sinh viên đã có dữ liệu học tập hoặc liên kết lịch sử. Hệ thống giữ nguyên hồ sơ và chuyển sang trạng thái lưu trữ.");
     }
 
-    private void ensureCanManage(Actor actor, SchoolClass schoolClass) {
-        if (!canManage(actor, schoolClass)) {
-            throw Text.forbidden("Bạn chỉ được thao tác với học sinh thuộc lớp mình chủ nhiệm");
+    private DeletionCheck toDeletionCheck(StudentRepository.DeletionStats stats) {
+        long enrollments = value(stats.getEnrollments());
+        long attendance = value(stats.getUniversityAttendance());
+        long grades = value(stats.getUniversityGrades());
+        long legacyAttendance = value(stats.getLegacyAttendance());
+        long legacyGrades = value(stats.getLegacyGrades());
+        long leaderships = value(stats.getClassLeaderships());
+        boolean canDelete = enrollments + attendance + grades + legacyAttendance + legacyGrades + leaderships == 0;
+        String message = canDelete
+                ? "Sinh viên chưa có dữ liệu học tập liên quan; có thể xóa vật lý."
+                : "Sinh viên đã có dữ liệu liên quan; chỉ được lưu trữ để bảo toàn lịch sử.";
+        return new DeletionCheck(canDelete, enrollments, attendance, grades,
+                legacyAttendance, legacyGrades, leaderships, message);
+    }
+
+    private long value(Long value) {
+        return value == null ? 0L : value;
+    }
+
+    private StudentClass resolveStudentClass(Long id) {
+        StudentClass target = studentClasses.findById(id)
+                .orElseThrow(() -> Text.badRequest("Lớp sinh viên không tồn tại"));
+        if (target.getStatus() != StudentClass.Status.ACTIVE) {
+            throw Text.conflict("Không thể thêm sinh viên vào lớp đã lưu trữ");
         }
+        return target;
     }
 
-    private void ensureCapacity(SchoolClass schoolClass) {
-        long current = students.countBySchoolClassId(schoolClass.getId());
-        if (current >= schoolClass.getMaxStudents()) {
-            throw Text.conflict("Lớp " + schoolClass.getClassName() + " đã đủ sĩ số tối đa ("
-                    + schoolClass.getMaxStudents() + ")");
-        }
-    }
-
-    private SchoolClass resolveClass(StudentRequest request) {
-        SchoolClass schoolClass = classes.findByClassNameIgnoreCase(request.className().trim())
-                .orElseThrow(() -> Text.badRequest("Lớp không tồn tại"));
-        if (request.gradeLevel() != null && !request.gradeLevel().equals(schoolClass.getGradeLevel())) {
-            throw Text.badRequest("Lớp " + schoolClass.getClassName() + " không thuộc khối " + request.gradeLevel());
-        }
-        return schoolClass;
-    }
-
-    private void apply(Student student, StudentRequest r, SchoolClass target) {
-        Gender gender = Text.parseEnum(Gender.class, r.gender(), "Giới tính không hợp lệ");
+    private void apply(Student student, StudentRequest request, StudentClass target) {
+        Gender gender = Text.parseEnum(Gender.class, request.gender(), "Giới tính không hợp lệ");
         if (gender == null) {
             throw Text.badRequest("Giới tính không hợp lệ");
         }
 
-        String parentEmail = Text.blankToNull(r.parentEmail());
-        Optional<Student.Status> status = Optional.ofNullable(
-                Text.parseEnum(Student.Status.class, r.status(), "Trạng thái không hợp lệ"));
+        String email = Text.blankToNull(request.email());
+        if (email != null && students.existsByEmailIgnoreCase(email)
+                && !email.equalsIgnoreCase(student.getEmail() == null ? "" : student.getEmail())) {
+            throw Text.conflict("Email sinh viên đã được sử dụng");
+        }
 
-        student.setFullName(r.fullName().trim());
-        student.setDateOfBirth(r.dateOfBirth());
+        Student.Status status = Text.parseEnum(
+                Student.Status.class, request.status(), "Trạng thái không hợp lệ");
+        if (status == Student.Status.ARCHIVED) {
+            throw Text.badRequest("Không thể tự đặt trạng thái lưu trữ từ biểu mẫu; hãy dùng chức năng lưu trữ hồ sơ");
+        }
+
+        student.setFullName(request.fullName().trim());
+        student.setDateOfBirth(request.dateOfBirth());
         student.setGender(gender);
-        student.setSchoolClass(target);
-        student.setParentEmail(parentEmail);
-        student.setPhone(Text.blankToNull(r.phone()));
-        student.setNotes(Text.blankToNull(r.notes()));
-        status.ifPresent(student::setStatus);
+        student.setStudentClass(target);
+        student.setEmail(email);
+        student.setPhone(Text.blankToNull(request.phone()));
+        student.setNotes(Text.blankToNull(request.notes()));
+        if (status != null) {
+            student.setStatus(status);
+        }
     }
 }

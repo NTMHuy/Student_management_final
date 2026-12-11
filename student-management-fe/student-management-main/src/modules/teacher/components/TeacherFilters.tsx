@@ -22,7 +22,7 @@ export const TeacherFilters: React.FC<TeacherFiltersProps> = ({
           type="search"
           value={filters.search}
           onChange={(e) => onFilterChange({ search: e.target.value })}
-          placeholder="Tìm theo Họ tên, Mã GV, Email, Số điện thoại..."
+          placeholder="Tìm theo Họ tên, Mã giảng viên, Email, Số điện thoại..."
           className="w-full h-11 pl-10 pr-4 bg-surface-container-low text-on-surface placeholder:text-outline text-xs sm:text-sm rounded-xl outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-secondary/20 transition-all border border-transparent focus:border-secondary"
         />
       </div>
@@ -30,21 +30,14 @@ export const TeacherFilters: React.FC<TeacherFiltersProps> = ({
       {/* Filter Dropdowns */}
       <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
         {/* Bộ môn */}
-        <div className="relative min-w-[150px] flex-1 sm:flex-initial">
-          <select
+        <div className="relative min-w-[180px] flex-1 sm:flex-initial">
+          <input
+            type="text"
             value={filters.department}
             onChange={(e) => onFilterChange({ department: e.target.value })}
-            className="w-full h-11 pl-3 pr-8 bg-surface-container-low text-on-surface font-medium text-xs sm:text-sm rounded-xl appearance-none outline-none focus:ring-2 focus:ring-secondary/20 cursor-pointer"
-          >
-            <option value="">Tất cả tổ bộ môn</option>
-            <option value="Toán">Tổ Toán - Tin</option>
-            <option value="Ngữ Văn">Tổ Ngữ Văn</option>
-            <option value="Ngoại ngữ">Tổ Tiếng Anh</option>
-            <option value="KHTN">Tổ KHTN (Lý - Hóa - Sinh)</option>
-            <option value="KHXH">Tổ KHXH (Sử - Địa - GDCD)</option>
-            <option value="GDTC">Tổ Thể chất - Nghệ thuật</option>
-          </select>
-          <ChevronDown className="w-4 h-4 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-outline" />
+            placeholder="Lọc theo khoa / đơn vị"
+            className="w-full h-11 px-3 bg-surface-container-low text-on-surface font-medium text-xs sm:text-sm rounded-xl outline-none focus:ring-2 focus:ring-secondary/20"
+          />
         </div>
 
         {/* Trạng thái */}
@@ -56,8 +49,8 @@ export const TeacherFilters: React.FC<TeacherFiltersProps> = ({
           >
             <option value="">Tất cả trạng thái</option>
             <option value="active">Đang công tác</option>
-            <option value="leave">Nghỉ phép / Thai sản</option>
-            <option value="transferred">Đã chuyển trường</option>
+            <option value="leave">Nghỉ công tác</option>
+            <option value="transferred">Đã chuyển công tác</option>
           </select>
           <ChevronDown className="w-4 h-4 pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-outline" />
         </div>
@@ -69,7 +62,7 @@ export const TeacherFilters: React.FC<TeacherFiltersProps> = ({
             onChange={(e) => onFilterChange({ degree: e.target.value })}
             className="w-full h-11 pl-3 pr-8 bg-surface-container-low text-on-surface font-medium text-xs sm:text-sm rounded-xl appearance-none outline-none focus:ring-2 focus:ring-secondary/20 cursor-pointer"
           >
-            <option value="">Tất cả trình độ</option>
+            <option value="">Tất cả học vị</option>
             <option value="Tiến sĩ">Tiến sĩ</option>
             <option value="Thạc sĩ">Thạc sĩ</option>
             <option value="Cử nhân">Cử nhân</option>

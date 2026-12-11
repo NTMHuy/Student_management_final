@@ -1,6 +1,7 @@
 import React from 'react';
+import Link from 'next/link';
 import { Teacher } from '../types';
-import { X, Mail, Phone, BookOpen, GraduationCap, Award } from 'lucide-react';
+import { X, Mail, Phone, GraduationCap, Award, BookOpen } from 'lucide-react';
 
 interface TeacherDetailModalProps {
   isOpen: boolean;
@@ -58,13 +59,13 @@ export const TeacherDetailModal: React.FC<TeacherDetailModalProps> = ({
                 <Award className="w-3.5 h-3.5" />
                 Học vị / Trình độ
               </span>
-              <span className="font-semibold text-on-surface">{teacher.degree || 'Cử nhân Sư phạm'}</span>
+              <span className="font-semibold text-on-surface">{teacher.degree || 'Cử nhân'}</span>
             </div>
 
             <div className="p-3 bg-surface-container-low rounded-xl flex flex-col gap-1">
               <span className="text-[11px] font-semibold text-outline uppercase flex items-center gap-1">
                 <BookOpen className="w-3.5 h-3.5" />
-                Tổ chuyên môn
+                Khoa / đơn vị công tác
               </span>
               <span className="font-semibold text-on-surface">{teacher.department}</span>
             </div>
@@ -75,7 +76,9 @@ export const TeacherDetailModal: React.FC<TeacherDetailModalProps> = ({
               <GraduationCap className="w-3.5 h-3.5" />
               Phân công giảng dạy
             </span>
-            <span className="font-medium text-on-surface">{teacher.subjectTaught}</span>
+            <Link href={`/assignments?teacherId=${encodeURIComponent(teacher.id)}`} className="font-medium text-primary hover:underline">
+              Xem các lớp học phần được phân công
+            </Link>
           </div>
 
           <div className="flex flex-col gap-2 p-3 bg-surface-container-low rounded-xl">

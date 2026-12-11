@@ -1,301 +1,329 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useStudents } from '@/modules/student/hooks/useStudents';
-import { Student, StudentFormData } from '@/modules/student/types';
-import { StudentFilters } from '@/modules/student/components/StudentFilters';
-import { StudentTable } from '@/modules/student/components/StudentTable';
-import { StudentForm } from '@/modules/student/components/StudentForm';
-import { DeleteStudentModal } from '@/modules/student/components/DeleteStudentModal';
-import { StudentDetailModal } from '@/modules/student/components/StudentDetailModal';
-import { Pagination } from '@/components/ui/Pagination';
-import {
-  Download,
-  Upload,
-  UserPlus,
-  School,
-  PauseCircle,
-  LogOut,
-  Clock,
-  ArrowUp,
-  CheckCircle,
-  X,
-} from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiRequest } from '@/lib/api/client';
+import { Plus, Search, RotateCcw, Trash2, Pencil, X, Save } from 'lucide-react';
+
+interface Student {
+  id: string;
+  studentCode: string;
+  fullName: string;
+  dateOfBirth: string;
+  gender: 'male' | 'female' | 'other';
+  studentClassId: number;
+  studentClassCode: string;
+  studentClassName: string;
+  majorName: string;
+  email: string;
+  phone: string;
+  notes?: string | null;
+  status: 'active' | 'suspended' | 'transferred' | 'graduated' | 'archived';
+}
+interface StudentClass {
+  id: string;
+  classCode: string;
+  className: string;
+  majorName: string;
+}
+interface StudentFormState {
+  fullName: string;
+  dateOfBirth: string;
+  gender: 'male' | 'female' | 'other';
+  studentClassId: string;
+  email: string;
+  phone: string;
+  notes: string;
+  status: Student['status'];
+}
+
+const EMPTY_FORM: StudentFormState = {
+  fullName: '',
+  dateOfBirth: '',
+  gender: 'male',
+  studentClassId: '',
+  email: '',
+  phone: '',
+  notes: '',
+  status: 'active',
+};
 
 export default function StudentsPage() {
-  const {
-    students,
-    isLoading,
-    error,
-    filters,
-    updateFilters,
-    resetFilters,
-    createStudent,
-    updateStudent,
-    deleteStudent,
-  } = useStudents();
-
-  // Drawers and Modals state
-  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [classes, setClasses] = useState<StudentClass[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
-  const [viewingStudent, setViewingStudent] = useState<Student | null>(null);
-  const [deletingStudent, setDeletingStudent] = useState<Student | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [form, setForm] = useState<StudentFormState>(EMPTY_FORM);
 
-  // Pagination state
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 10;
-  const totalItems = students.length;
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-  const pageStudents = students.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const activeStudents = students.filter((student) => student.status === 'active').length;
-  const suspendedStudents = students.filter((student) => student.status === 'suspended').length;
-  const transferredStudents = students.filter((student) => student.status === 'transferred').length;
-  const activePercent = totalItems ? (activeStudents / totalItems * 100).toFixed(1) : '0.0';
-
-  React.useEffect(() => { setCurrentPage(1); }, [filters]);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 4000);
-  };
-
-  const handleCreateOrUpdate = async (formData: StudentFormData) => {
-    if (editingStudent) {
-      await updateStudent(editingStudent.id, formData);
-      showToast('Cập nhật hồ sơ học sinh thành công.');
-    } else {
-      await createStudent(formData);
-      showToast('Thêm mới học sinh vào hệ thống thành công.');
-    }
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!deletingStudent) return;
-    setIsDeleting(true);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
     try {
-      await deleteStudent(deletingStudent.id);
-      setDeletingStudent(null);
-      showToast('Đã xóa học sinh khỏi danh sách lớp.');
+      const [studentRows, classRows] = await Promise.all([
+        apiRequest<Student[]>('/api/students'),
+        apiRequest<StudentClass[]>('/api/student-classes'),
+      ]);
+      setStudents(studentRows);
+      setClasses(classRows);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không thể tải dữ liệu sinh viên.');
     } finally {
-      setIsDeleting(false);
+      setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase('vi');
+    if (!query) return students;
+    return students.filter((student) =>
+      [
+        student.studentCode,
+        student.fullName,
+        student.studentClassCode,
+        student.studentClassName,
+        student.majorName,
+        student.email,
+      ].join(' ').toLocaleLowerCase('vi').includes(query),
+    );
+  }, [students, search]);
+
+  const closeForm = () => {
+    setFormOpen(false);
+    setEditingStudent(null);
+    setForm(EMPTY_FORM);
+  };
+
+  const startCreate = () => {
+    setEditingStudent(null);
+    setForm(EMPTY_FORM);
+    setFormOpen(true);
+  };
+
+  const startEdit = (student: Student) => {
+    setEditingStudent(student);
+    setForm({
+      fullName: student.fullName,
+      dateOfBirth: student.dateOfBirth,
+      gender: student.gender,
+      studentClassId: String(student.studentClassId),
+      email: student.email ?? '',
+      phone: student.phone ?? '',
+      notes: student.notes ?? '',
+      status: student.status,
+    });
+    setFormOpen(true);
+  };
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!form.studentClassId) {
+      setError('Vui lòng chọn lớp sinh viên.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    const payload = {
+      ...form,
+      fullName: form.fullName.trim(),
+      studentClassId: Number(form.studentClassId),
+      email: form.email.trim() || null,
+      phone: form.phone.trim() || null,
+      notes: form.notes.trim() || null,
+    };
+
+    try {
+      if (editingStudent) {
+        await apiRequest<Student>(`/api/students/${encodeURIComponent(editingStudent.id)}`, {
+          method: 'PUT',
+          body: payload,
+        });
+      } else {
+        await apiRequest<Student>('/api/students', { method: 'POST', body: payload });
+      }
+      closeForm();
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không thể lưu hồ sơ sinh viên.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async (student: Student) => {
+    setError('');
+    try {
+      const id = encodeURIComponent(student.id);
+      const check = await apiRequest<{
+        canDelete: boolean;
+        enrollmentCount: number;
+        universityAttendanceCount: number;
+        universityGradeCount: number;
+        legacyAttendanceCount: number;
+        legacyGradeCount: number;
+        classLeadershipCount: number;
+        message: string;
+      }>(`/api/students/${id}/deletion-check`);
+      const details = [
+        `Đăng ký học phần: ${check.enrollmentCount}`,
+        `Điểm danh đại học: ${check.universityAttendanceCount}`,
+        `Điểm đại học: ${check.universityGradeCount}`,
+        `Điểm danh dữ liệu cũ: ${check.legacyAttendanceCount}`,
+        `Điểm dữ liệu cũ: ${check.legacyGradeCount}`,
+        `Vai trò lớp: ${check.classLeadershipCount}`,
+      ].join('\n');
+      const action = check.canDelete ? 'XÓA VĨNH VIỄN' : 'LƯU TRỮ HỒ SƠ';
+      if (!window.confirm(`${action} sinh viên ${student.fullName} ( ${student.studentCode} )?\n\n${details}\n\n${check.message}`)) return;
+      const result = await apiRequest<{ deleted: boolean; archived: boolean; message: string }>(
+        `/api/students/${id}`, { method: 'DELETE' },
+      );
+      window.alert(result.message);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không thể xử lý hồ sơ sinh viên.');
+    }
+  };
+
+  const updateForm = <K extends keyof StudentFormState>(key: K, value: StudentFormState[K]) => {
+    setForm((current) => ({ ...current, [key]: value }));
   };
 
   return (
-    
-      <div className="flex flex-col gap-6 relative">
-        {/* Floating Toast Feedback Simulation */}
-        {toastMessage && (
-          <div className="fixed top-20 right-6 z-50 flex items-center gap-3 px-5 py-3.5 bg-surface-container-lowest text-on-surface rounded-2xl shadow-xl border border-outline-variant/30 animate-in fade-in slide-in-from-top-2 duration-300">
-            <div className="w-8 h-8 rounded-full bg-secondary-container/20 text-secondary-container flex items-center justify-center shrink-0">
-              <CheckCircle className="w-5 h-5" />
-            </div>
-            <div className="flex flex-col pr-4">
-              <span className="font-semibold text-xs sm:text-sm text-on-surface">
-                Cập nhật thành công
-              </span>
-              <span className="text-xs text-on-surface-variant">{toastMessage}</span>
-            </div>
-            <button
-              onClick={() => setToastMessage(null)}
-              className="p-1 text-outline hover:text-on-surface transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {/* Header Section with Context Metas & Primary Actions */}
-        <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2 text-xs text-on-surface-variant font-medium">
-              <span className="font-mono text-secondary uppercase font-semibold">
-                HỌC SINH VÀ ĐÀO TẠO
-              </span>
-              <span className="w-1 h-1 rounded-full bg-outline" />
-              <span>Dữ liệu hiện tại từ máy chủ</span>
-            </div>
-            <div className="flex items-baseline gap-3 flex-wrap">
-              <h1 className="text-2xl sm:text-3xl font-bold text-primary tracking-tight">
-                Quản lý Học sinh
-              </h1>
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-primary font-semibold text-xs">
-                Tổng số: {students.length.toLocaleString('vi-VN')} học sinh theo bộ lọc
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-on-surface-variant max-w-2xl leading-relaxed">
-              Theo dõi thông tin nhân khẩu, quản lý hồ sơ nhập học, trạng thái chuyên cần và quản lý trạng thái học tập theo từng khối lớp.
-            </p>
-          </div>
-
-          {/* Action Ribbon */}
-          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-            <button
-              type="button"
-              onClick={() => alert('Đang xuất danh sách học sinh ra file Excel (.xlsx)...')}
-              className="flex items-center gap-2 px-4 py-2.5 bg-surface-container text-on-surface rounded-xl hover:bg-surface-container-high transition-colors text-xs sm:text-sm font-semibold cursor-pointer border border-outline-variant/20"
-            >
-              <Download className="w-4 h-4 text-outline" />
-              <span>Xuất Excel</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => alert('Mở giao diện nhập dữ liệu từ file Excel/CSV')}
-              className="flex items-center gap-2 px-4 py-2.5 bg-surface-container text-on-surface rounded-xl hover:bg-surface-container-high transition-colors text-xs sm:text-sm font-semibold cursor-pointer border border-outline-variant/20"
-            >
-              <Upload className="w-4 h-4 text-outline" />
-              <span>Nhập danh sách</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingStudent(null);
-                setIsFormOpen(true);
-              }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-primary text-on-primary rounded-xl hover:bg-primary-container shadow hover:shadow-md transition-all text-xs sm:text-sm font-semibold cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              <span>+ Thêm học sinh</span>
-            </button>
-          </div>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-primary sm:text-3xl">Quản lý sinh viên</h1>
+          <p className="mt-1 text-sm text-on-surface-variant">Quản lý hồ sơ cá nhân, ngành và lớp sinh viên.</p>
         </div>
-
-        {error && <p role="alert" className="rounded-xl bg-error/10 px-4 py-3 text-sm text-error">{error}</p>}
-
-        {/* KPI Overview Micro-Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          {/* Card 1 */}
-          <div className="p-5 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/20 flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-outline">
-                Đang theo học
-              </span>
-              <span className="text-2xl font-bold text-on-surface mt-1 font-mono">{activeStudents.toLocaleString('vi-VN')}</span>
-              <span className="text-[11px] text-secondary flex items-center gap-1 mt-0.5 font-semibold">
-                <ArrowUp className="w-3 h-3" /> {activePercent}% trong danh sách hiện tại
-              </span>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary">
-              <School className="w-6 h-6" />
-            </div>
-          </div>
-
-          {/* Card 2 */}
-          <div className="p-5 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/20 flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-outline">
-                Bảo lưu kết quả
-              </span>
-              <span className="text-2xl font-bold text-on-surface mt-1 font-mono">{suspendedStudents.toLocaleString('vi-VN')}</span>
-              <span className="text-[11px] text-on-surface-variant flex items-center gap-1 mt-0.5">
-                Tạm hoãn 1 học kỳ
-              </span>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-tertiary-fixed/30 flex items-center justify-center text-tertiary">
-              <PauseCircle className="w-6 h-6" />
-            </div>
-          </div>
-
-          {/* Card 3 */}
-          <div className="p-5 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/20 flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-outline">
-                Chuyển trường / Thôi học
-              </span>
-              <span className="text-2xl font-bold text-on-surface mt-1 font-mono">{transferredStudents.toLocaleString('vi-VN')}</span>
-              <span className="text-[11px] text-error flex items-center gap-1 mt-0.5 font-semibold">
-                -0.8% so với kỳ trước
-              </span>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-error-container/30 flex items-center justify-center text-error">
-              <LogOut className="w-6 h-6" />
-            </div>
-          </div>
-
-          {/* Card 4 */}
-          <div className="p-5 bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/20 flex items-center justify-between">
-            <div className="flex flex-col">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-outline">
-                Hồ sơ chờ duyệt
-              </span>
-              <span className="text-2xl font-bold text-on-surface mt-1 font-mono">18</span>
-              <span className="text-[11px] text-secondary flex items-center gap-1 mt-0.5 font-semibold">
-                Học sinh chuyển đến
-              </span>
-            </div>
-            <div className="w-12 h-12 rounded-xl bg-secondary-fixed/50 flex items-center justify-center text-secondary">
-              <Clock className="w-6 h-6" />
-            </div>
-          </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => void load()} disabled={loading}
+            className="flex items-center gap-2 rounded-xl bg-surface-container px-3 py-2.5 text-sm disabled:opacity-50">
+            <RotateCcw className="h-4 w-4" /> Làm mới
+          </button>
+          <button type="button" onClick={startCreate}
+            className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm text-on-primary">
+            <Plus className="h-4 w-4" /> Thêm sinh viên
+          </button>
         </div>
-
-        {/* Filter & Control Toolbar */}
-        <StudentFilters
-          filters={filters}
-          onFilterChange={updateFilters}
-          onReset={resetFilters}
-        />
-
-        {/* Primary Tabular Ledger */}
-        <div className="flex flex-col">
-          <StudentTable
-            students={pageStudents}
-            isLoading={isLoading}
-            onView={(student) => setViewingStudent(student)}
-            onEdit={(student) => {
-              setEditingStudent(student);
-              setIsFormOpen(true);
-            }}
-            onDelete={(student) => setDeletingStudent(student)}
-          />
-
-          {/* Pagination */}
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={totalItems}
-            pageSize={pageSize}
-            onPageChange={(p) => setCurrentPage(p)}
-            itemLabel="học sinh"
-          />
-        </div>
-
-        {/* Slide-over Drawer for Add / Edit Student */}
-        <StudentForm
-          isOpen={isFormOpen}
-          onClose={() => {
-            setIsFormOpen(false);
-            setEditingStudent(null);
-          }}
-          onSubmit={handleCreateOrUpdate}
-          initialData={editingStudent}
-        />
-
-        {/* Delete Confirmation Modal */}
-        <DeleteStudentModal
-          isOpen={!!deletingStudent}
-          student={deletingStudent}
-          onClose={() => setDeletingStudent(null)}
-          onConfirm={handleDeleteConfirm}
-          isDeleting={isDeleting}
-        />
-
-        {/* Student Detail Modal */}
-        <StudentDetailModal
-          isOpen={!!viewingStudent}
-          student={viewingStudent}
-          onClose={() => setViewingStudent(null)}
-          onEditRequest={(student) => {
-            setViewingStudent(null);
-            setEditingStudent(student);
-            setIsFormOpen(true);
-          }}
-        />
       </div>
-    
+
+      {error && <p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-error">{error}</p>}
+
+      {formOpen && (
+        <form onSubmit={submit} className="grid grid-cols-1 gap-3 rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex items-center justify-between sm:col-span-2 lg:col-span-3">
+            <h2 className="font-semibold">{editingStudent ? 'Chỉnh sửa hồ sơ sinh viên' : 'Thêm sinh viên mới'}</h2>
+            <button type="button" onClick={closeForm} aria-label="Đóng biểu mẫu" className="rounded-lg p-2 hover:bg-surface-container">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <label className="text-xs font-medium">Họ và tên *
+            <input required maxLength={100} value={form.fullName} onChange={(e) => updateForm('fullName', e.target.value)}
+              className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm" />
+          </label>
+          <label className="text-xs font-medium">Ngày sinh *
+            <input required type="date" max={new Date().toISOString().slice(0, 10)} value={form.dateOfBirth}
+              onChange={(e) => updateForm('dateOfBirth', e.target.value)}
+              className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm" />
+          </label>
+          <label className="text-xs font-medium">Giới tính *
+            <select value={form.gender} onChange={(e) => updateForm('gender', e.target.value as StudentFormState['gender'])}
+              className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm">
+              <option value="male">Nam</option><option value="female">Nữ</option><option value="other">Khác</option>
+            </select>
+          </label>
+          <label className="text-xs font-medium">Lớp sinh viên *
+            <select required value={form.studentClassId} onChange={(e) => updateForm('studentClassId', e.target.value)}
+              className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm">
+              <option value="">Chọn lớp sinh viên</option>
+              {classes.map((item) => <option key={item.id} value={item.id}>{item.classCode} · {item.className} ({item.majorName})</option>)}
+            </select>
+          </label>
+          <label className="text-xs font-medium">Email
+            <input type="email" maxLength={255} value={form.email} onChange={(e) => updateForm('email', e.target.value)}
+              className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm" />
+          </label>
+          <label className="text-xs font-medium">Số điện thoại
+            <input maxLength={20} value={form.phone} onChange={(e) => updateForm('phone', e.target.value)}
+              className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm" />
+          </label>
+          <label className="text-xs font-medium">Trạng thái
+            <select value={form.status} onChange={(e) => updateForm('status', e.target.value as Student['status'])}
+              className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm">
+              <option value="active">Đang học</option>
+              <option value="suspended">Bảo lưu</option>
+              <option value="transferred">Đã chuyển</option>\n              <option value="graduated">Đã tốt nghiệp</option>
+            </select>
+          </label>
+          <label className="text-xs font-medium sm:col-span-2 lg:col-span-3">Ghi chú
+            <textarea rows={2} value={form.notes} onChange={(e) => updateForm('notes', e.target.value)}
+              className="mt-1 block w-full rounded-lg bg-surface-container-low p-2.5 text-sm" />
+          </label>
+          <div className="flex justify-end gap-2 sm:col-span-2 lg:col-span-3">
+            <button type="button" onClick={closeForm} className="rounded-lg bg-surface-container px-4 py-2 text-sm">Hủy</button>
+            <button type="submit" disabled={saving || classes.length === 0}
+              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm text-on-primary disabled:opacity-50">
+              <Save className="h-4 w-4" /> {saving ? 'Đang lưu...' : editingStudent ? 'Lưu thay đổi' : 'Tạo sinh viên'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-4">
+        <div className="relative max-w-lg">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm mã sinh viên, họ tên, lớp, ngành hoặc email..."
+            className="w-full rounded-xl bg-surface-container-low py-2.5 pl-9 pr-3 text-sm" />
+        </div>
+        <p className="mt-2 text-xs text-on-surface-variant">{filtered.length} sinh viên</p>
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-outline-variant/20 bg-surface-container-lowest">
+        <table className="w-full text-sm">
+          <thead className="bg-surface-container-low">
+            <tr>{['Mã sinh viên', 'Họ và tên', 'Ngày sinh', 'Lớp sinh viên', 'Ngành', 'Email', 'Trạng thái', 'Thao tác'].map((heading) =>
+              <th key={heading} className="whitespace-nowrap p-3 text-left">{heading}</th>)}</tr>
+          </thead>
+          <tbody>
+            {loading ? <tr><td colSpan={8} className="p-8 text-center">Đang tải dữ liệu...</td></tr>
+              : filtered.length === 0 ? <tr><td colSpan={8} className="p-8 text-center text-on-surface-variant">Chưa có sinh viên phù hợp.</td></tr>
+                : filtered.map((student) => (
+                  <tr key={student.id} className="border-t border-outline-variant/10">
+                    <td className="whitespace-nowrap p-3 font-mono text-xs font-semibold">{student.studentCode}</td>
+                    <td className="whitespace-nowrap p-3 font-medium">{student.fullName}</td>
+                    <td className="whitespace-nowrap p-3">{student.dateOfBirth}</td>
+                    <td className="p-3">{student.studentClassCode} · {student.studentClassName}</td>
+                    <td className="p-3">{student.majorName}</td>
+                    <td className="p-3">{student.email || '—'}</td>
+                    <td className="whitespace-nowrap p-3">
+                      {student.status === 'active' ? 'Đang học' : student.status === 'suspended' ? 'Bảo lưu' : student.status === 'transferred' ? 'Đã chuyển' : student.status === 'graduated' ? 'Đã tốt nghiệp' : 'Đã lưu trữ'}
+                    </td>
+                    <td className="whitespace-nowrap p-3">
+                      <div className="flex gap-1">
+                        <button type="button" onClick={() => startEdit(student)} disabled={student.status === 'archived'} title="Chỉnh sửa sinh viên" aria-label={`Chỉnh sửa ${student.fullName}`}
+                          className="rounded-lg p-2 text-primary hover:bg-surface-container">
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button type="button" onClick={() => void remove(student)} title="Xóa sinh viên" aria-label={`Xóa ${student.fullName}`}
+                          className="rounded-lg p-2 text-error hover:bg-error-container">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
