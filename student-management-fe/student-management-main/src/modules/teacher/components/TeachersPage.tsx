@@ -10,6 +10,7 @@ import { TeacherForm } from '@/modules/teacher/components/TeacherForm';
 import { DeleteTeacherModal } from '@/modules/teacher/components/DeleteTeacherModal';
 import { TeacherDetailModal } from '@/modules/teacher/components/TeacherDetailModal';
 import { Pagination } from '@/components/ui/Pagination';
+import { exportTeachersToExcel } from '@/modules/teacher/utils/exportTeachers';
 import {
   Download,
   UserPlus,
@@ -67,6 +68,14 @@ export default function TeachersPage() {
     } else {
       await createTeacher(formData);
       showToast('Thêm hồ sơ giảng viên mới thành công.');
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      await exportTeachersToExcel(teachers);
+    } catch {
+      alert('Không thể xuất file Excel. Vui lòng thử lại.');
     }
   };
 
@@ -134,8 +143,9 @@ export default function TeachersPage() {
             <div className="flex items-center gap-2.5 self-start md:self-auto shrink-0">
               <button
                 type="button"
-                onClick={() => alert('Đang xuất danh sách giảng viên ra file Excel (.xlsx)...')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-semibold text-xs sm:text-sm shadow-sm transition-all border border-outline-variant/20 cursor-pointer"
+                onClick={handleExport}
+                disabled={isLoading || teachers.length === 0}
+                className="disabled:opacity-50 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-semibold text-xs sm:text-sm shadow-sm transition-all border border-outline-variant/20 cursor-pointer"
               >
                 <Download className="w-4 h-4 text-secondary" />
                 <span>Xuất danh sách Excel</span>
